@@ -179,6 +179,7 @@
                         <thead class="bg-slate-900 text-slate-100 text-xs uppercase tracking-wider">
                             <tr>
                                 <th class="px-3 py-3.5 border-r border-slate-800 w-24 text-center">ลำดับเพิ่มเติม</th>
+                                <th class="px-3 py-3.5 border-r border-slate-800 w-28 text-center bg-amber-950 text-amber-200">ลำดับในประกาศ</th>
                                 <th class="px-3 py-3.5 border-r border-slate-800">ชื่ออาคารชุด</th>
                                 <th class="px-3 py-3.5 border-r border-slate-800 bg-indigo-950 text-indigo-200">เลขทะเบียน</th>
                                 <th class="px-3 py-3.5 border-r border-slate-800">อำเภอ/เขต</th>
@@ -192,7 +193,7 @@
                         </thead>
                         <tbody id="previewBody" class="divide-y divide-slate-100">
                             <tr>
-                                <td colspan="10" class="px-6 py-16 text-center text-slate-400">
+                                <td colspan="11" class="px-6 py-16 text-center text-slate-400">
                                     ยังไม่มีข้อมูล กรุณาอัปโหลดไฟล์ .docx หรือ .pdf ด้านบน
                                 </td>
                             </tr>
@@ -385,7 +386,7 @@
 
             document.getElementById('previewBody').innerHTML = `
                 <tr>
-                    <td colspan="10" class="px-6 py-16 text-center text-slate-400">
+                    <td colspan="11" class="px-6 py-16 text-center text-slate-400">
                         ยังไม่มีข้อมูล กรุณาอัปโหลดไฟล์ .docx หรือ .pdf ด้านบน
                     </td>
                 </tr>`;
@@ -500,6 +501,7 @@
             const { usage, unitNo } = splitUsageAndUnitNo(item.usage);
             extractedData.push({
                 seqNo: extractedData.length + 1,
+                announceOrder: item.announceOrder ?? '',
                 ...item,
                 usage,
                 unitNo
@@ -531,9 +533,22 @@
             document.getElementById('btnResetExtract').disabled = false;
         }
 
+        function isCondoHeaderLine(line) {
+            const clean = String(line ?? '').replace(/\s+/g, ' ').trim();
+            return /^(?:\d+\s+)?อาคา?รชุด(?:\s|$)/.test(clean);
+        }
+
         function parseCondoHeader(line) {
-            let clean = line.replace(/\s+/g, ' ').trim();
+            let clean = String(line ?? '').replace(/\s+/g, ' ').trim();
             let regNo = '';
+            let announceOrder = '';
+
+            // ดึงเลขที่อยู่หน้าคำว่า "อาคารชุด" (เช่น "150 อาคารชุด การ์ดิเนีย" -> "150")
+            const orderMatch = clean.match(/^(\d+)\s+(?=อาคา?รชุด(?:\s|$))/);
+            if (orderMatch) {
+                announceOrder = orderMatch[1].trim();
+                clean = clean.slice(orderMatch[0].length).trim();
+            }
 
             const regMatch = clean.match(/ทะเบียนเลขที่\s*([^\s]+)/);
             if (regMatch) {
@@ -541,8 +556,8 @@
                 clean = clean.replace(regMatch[0], '').trim();
             }
 
-            const condoName = clean.replace(/^อาคารชุด\s*/, '').trim();
-            return { condoName, regNo };
+            const condoName = clean.replace(/^อาคา?รชุด\s*/, '').trim();
+            return { announceOrder, condoName, regNo };
         }
 
         function parseLocation(line) {
@@ -567,6 +582,7 @@
             const doc = parser.parseFromString(result.value, 'text/html');
 
             let currentMeta = {
+                announceOrder: '',
                 condoName: '',
                 regNo: '',
                 district: '',
@@ -579,8 +595,9 @@
             for (let el of elements) {
                 if (el.tagName === 'P' || el.tagName.startsWith('H')) {
                     const text = el.textContent.replace(/\s+/g, ' ').trim();
-                    if (text.startsWith('อาคารชุด')) {
+                    if (isCondoHeaderLine(text)) {
                         const parsed = parseCondoHeader(text);
+                        currentMeta.announceOrder = parsed.announceOrder;
                         currentMeta.condoName = parsed.condoName;
                         currentMeta.regNo = parsed.regNo;
                         currentMeta.district = '';
@@ -797,6 +814,7 @@
 
                 if (floor || price) {
                     pushExtractedRow({
+                        announceOrder: meta.announceOrder,
                         condoName: meta.condoName,
                         regNo: meta.regNo,
                         district: meta.district,
@@ -834,12 +852,13 @@
                 });
             }
 
-            let currentMeta = { condoName: '', regNo: '', district: '', province: '', fileName: file.name };
+            let currentMeta = { announceOrder: '', condoName: '', regNo: '', district: '', province: '', fileName: file.name };
             let lastTableBld = '';
 
             fullLines.forEach(line => {
-                if (line.startsWith('อาคารชุด')) {
+                if (isCondoHeaderLine(line)) {
                     const parsed = parseCondoHeader(line);
+                    currentMeta.announceOrder = parsed.announceOrder;
                     currentMeta.condoName = parsed.condoName;
                     currentMeta.regNo = parsed.regNo;
                     lastTableBld = '';
@@ -853,6 +872,7 @@
                         if (rowMatch[1] && rowMatch[1].length < 15) lastTableBld = rowMatch[1].trim();
                         const numPrice = rowMatch[3].replace(/,/g, '');
                         pushExtractedRow({
+                            announceOrder: currentMeta.announceOrder,
                             condoName: currentMeta.condoName,
                             regNo: currentMeta.regNo,
                             district: currentMeta.district,
@@ -871,17 +891,18 @@
         function renderTable() {
             const tbody = document.getElementById('previewBody');
             if (extractedData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="px-6 py-10 text-center text-rose-500 font-medium">ไม่พบข้อมูลตารางในไฟล์ที่เลือก</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="px-6 py-10 text-center text-rose-500 font-medium">ไม่พบข้อมูลตารางในไฟล์ที่เลือก</td></tr>`;
                 return;
             }
 
-            const uniqueCondos = new Set(extractedData.map(d => d.condoName + d.regNo)).size;
+            const uniqueCondos = new Set(extractedData.map(d => d.announceOrder + d.condoName + d.regNo)).size;
             document.getElementById('statCondos').textContent = uniqueCondos;
             document.getElementById('statRows').textContent = extractedData.length;
 
             tbody.innerHTML = extractedData.map((row, index) => `
                 <tr class="hover:bg-indigo-50/40 transition-colors">
                     <td class="px-3 py-2.5 border-r border-slate-100 text-center text-slate-500 font-semibold tabular-nums">${row.seqNo ?? (index + 1)}</td>
+                    <td class="px-3 py-2.5 border-r border-slate-100 text-center font-semibold text-amber-800 bg-amber-50/40 tabular-nums">${row.announceOrder || ''}</td>
                     <td class="px-3 py-2.5 border-r border-slate-100 font-medium text-slate-900">${row.condoName}</td>
                     <td class="px-3 py-2.5 border-r border-slate-100 font-semibold text-indigo-700 bg-indigo-50/30 tabular-nums">${row.regNo || '<span class="text-slate-300">-</span>'}</td>
                     <td class="px-3 py-2.5 border-r border-slate-100">${row.district}</td>
@@ -898,6 +919,7 @@
         function getFormattedExtractedRows() {
             return extractedData.map((r, i) => ({
                 'ลำดับเพิ่มเติม': r.seqNo ?? (i + 1),
+                'ลำดับในประกาศ': r.announceOrder ?? '',
                 'ชื่ออาคารชุด': r.condoName,
                 'เลขทะเบียน': r.regNo,
                 'อำเภอ/เขต': r.district,
@@ -919,6 +941,7 @@
 
             ws['!cols'] = [
                 { wch: 14 },
+                { wch: 16 },
                 { wch: 40 },
                 { wch: 15 },
                 { wch: 18 },
@@ -1305,4 +1328,3 @@
     </script>
 </body>
 </html>
-```[cite: 1]
