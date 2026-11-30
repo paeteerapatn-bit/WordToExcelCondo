@@ -4,303 +4,571 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Condo Valuation Suite — แปลงบัญชีราคาประเมิน & เชื่อมข้อมูล Excel</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Mammoth.js for DOCX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <!-- PDF.js for PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <!-- SheetJS for Excel Export/Import -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Sarabun', sans-serif;
-            background-color: #f8fafc;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+        :root {
+            --ink: #111111;
+            --charcoal: #1b1b1b;
+            --gold: #b8935a;
+            --gold-dark: #98763f;
+            --paper: #faf8f4;
+            --line: #e5e0d6;
+            --muted: #7a756b;
+            --ok: #2f7d5b;
+            --warn: #b0701c;
+            --bad: #b4443a;
         }
-        .table-container { max-height: 540px; overflow: auto; }
-        thead th { position: sticky; top: 0; z-index: 10; }
+        * { -webkit-font-smoothing: antialiased; }
+        body { font-family: 'Montserrat', 'Sarabun', sans-serif; background: #fff; color: var(--ink); }
         .tabular-nums { font-variant-numeric: tabular-nums; }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 7px; height: 7px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .tab-btn { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
-        @keyframes spinOnce {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+        .text-ok { color: var(--ok); } .text-warn { color: var(--warn); }
+        .muted { color: var(--muted); }
+
+        /* ---------- Top bar & Nav ---------- */
+        .topbar { background: var(--ink); color: #cfc9bd; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+        .navbar { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 40; }
+        .brand { font-weight: 700; letter-spacing: .2em; font-size: 13px; text-transform: uppercase; line-height: 1.25; }
+        .brand small { display: block; font-weight: 500; letter-spacing: .28em; font-size: 9.5px; color: var(--gold); }
+        .nav-tab { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; padding: 26px 4px; margin: 0 14px;
+                   border-bottom: 2px solid transparent; color: #55524b; transition: .2s; white-space: nowrap; background: none; }
+        .nav-tab:hover { color: var(--ink); }
+        .nav-tab.is-active { color: var(--ink); border-bottom-color: var(--gold); }
+        .nav-tab .n { color: var(--gold); margin-right: 8px; }
+
+        /* ---------- Hero ---------- */
+        .hero { position: relative; background: var(--ink); color: #fff; overflow: hidden; }
+        .hero::before { content: ''; position: absolute; inset: 0;
+            background: linear-gradient(100deg, rgba(10,10,10,.96) 35%, rgba(10,10,10,.55) 100%),
+                        repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 84px),
+                        repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 84px); }
+        .hero::after { content: ''; position: absolute; right: -80px; bottom: -120px; width: 520px; height: 520px; border: 1px solid rgba(184,147,90,.35); transform: rotate(45deg); }
+        .hero h1 { font-weight: 600; letter-spacing: .01em; line-height: 1.25; }
+        .eyebrow { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+
+        /* ---------- Buttons ---------- */
+        .btn { display: inline-flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+               padding: 14px 26px; border: 1px solid var(--ink); transition: .2s; cursor: pointer; line-height: 1; }
+        .btn:disabled { opacity: .35; cursor: not-allowed; }
+        .btn-primary { background: var(--ink); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--gold); border-color: var(--gold); }
+        .btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+        .btn-gold:hover:not(:disabled) { background: var(--gold-dark); border-color: var(--gold-dark); }
+        .btn-outline { background: transparent; color: var(--ink); }
+        .btn-outline:hover:not(:disabled) { background: var(--ink); color: #fff; }
+        .btn-sm { padding: 11px 18px; font-size: 10.5px; }
+        @keyframes spinOnce { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+        .spin-hover:hover svg { animation: spinOnce .55s ease-in-out; }
+
+        /* ---------- Sections / cards ---------- */
+        .section-title { font-size: 26px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; }
+        .section-title b { font-weight: 700; }
+        .rule { width: 56px; height: 2px; background: var(--gold); margin: 14px 0 16px; }
+        .card { background: #fff; border: 1px solid var(--line); }
+        .card-soft { background: var(--paper); border: 1px solid var(--line); }
+        .step-tag { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; padding: 6px 12px; background: var(--ink); color: #fff; display: inline-block; }
+        .step-tag.gold { background: var(--gold); }
+
+        /* ---------- Upload ---------- */
+        .dropzone { border: 1px dashed #b9b2a3; background: var(--paper); transition: .2s; }
+        .dropzone:hover, .dropzone.is-drag { border-color: var(--gold); background: #f4efe6; }
+        .ext-chip { font-size: 10.5px; letter-spacing: .1em; font-weight: 700; padding: 3px 8px; border: 1px solid var(--ink); text-transform: uppercase; }
+
+        /* ---------- Form ---------- */
+        .field { width: 100%; border: 1px solid #cfc9bc; padding: 9px 10px; font-size: 13px; background: #fff; outline: none; font-family: 'Sarabun', sans-serif; }
+        .field:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184,147,90,.18); }
+        .field-label { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #4a463f; margin-bottom: 5px; }
+        .pick-item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; color: #3c3933; }
+        .chk { accent-color: var(--gold-dark); width: 14px; height: 14px; }
+        .badge-file { font-size: 11px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .badge-file.is-set { color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--gold); }
+        input[type=file]::file-selector-button { margin-right: 14px; padding: 10px 18px; border: 1px solid var(--ink); background: var(--ink); color: #fff;
+            font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; cursor: pointer; transition: .2s; }
+        input[type=file]::file-selector-button:hover { background: var(--gold); border-color: var(--gold); }
+
+        /* ---------- Stats ---------- */
+        .stat { border: 1px solid var(--line); padding: 8px 16px; font-size: 12px; background: #fff; letter-spacing: .04em; }
+        .stat b { color: var(--gold-dark); font-size: 15px; margin-left: 4px; }
+
+        /* ---------- Data tables ---------- */
+        .table-container { max-height: 560px; overflow: auto; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: 'Sarabun', sans-serif; }
+        .data-table thead th { position: sticky; top: 0; z-index: 10; background: var(--ink); color: #f1ede4; font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+            font-weight: 600; padding: 14px 12px; text-align: left; border-right: 1px solid #2a2a2a; white-space: nowrap; }
+        .data-table thead th.th-gold { background: #2a2216; color: #e3c48c; }
+        .data-table thead th.th-accent { background: #2a2216; color: #e3c48c; }
+        .data-table td { padding: 10px 12px; border-bottom: 1px solid #efebe2; border-right: 1px solid #f4f0e8; }
+        .data-table tbody tr:hover td { background: #faf6ec; }
+        .data-table .td-accent { background: #fbf8f1; }
+        .cell-strong { font-weight: 600; }
+        .cell-gold { background: #fbf6ea; color: var(--gold-dark); font-weight: 700; }
+        .empty-cell { padding: 72px 24px; text-align: center; color: #a39d90; letter-spacing: .04em; }
+        .text-right { text-align: right; } .text-center { text-align: center; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1eee7; }
+        ::-webkit-scrollbar-thumb { background: #c9c1b0; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+        .footer { background: var(--ink); color: #9d978a; font-size: 12px; }
+        .toast { background: var(--ink); color: #fff; border-left: 3px solid var(--gold); }
+    
+        /* ============================================================
+           FRIENDLY UI REFRESH — presentation only
+           ============================================================ */
+        :root {
+            --ink: #18324b;
+            --charcoal: #24445f;
+            --gold: #238b83;
+            --gold-dark: #176e68;
+            --paper: #f4f8fb;
+            --line: #dce6ed;
+            --muted: #687b8b;
+            --ok: #23845f;
+            --warn: #a86b17;
+            --bad: #c04c4c;
         }
-        .spin-hover:hover svg { animation: spinOnce 0.55s ease-in-out; }
+        html { scroll-behavior: smooth; }
+        body {
+            background: #f5f8fb;
+            color: #203447;
+            font-family: 'Sarabun', 'Montserrat', sans-serif;
+            line-height: 1.55;
+        }
+        button, input, select { font: inherit; }
+        button:focus-visible, input:focus-visible, select:focus-visible, label:focus-within {
+            outline: 3px solid rgba(35,139,131,.24);
+            outline-offset: 2px;
+        }
+        .topbar {
+            background: #17324a;
+            color: #d7e5ee;
+            font-size: 12px;
+            letter-spacing: .015em;
+            text-transform: none;
+        }
+        .navbar {
+            box-shadow: 0 2px 12px rgba(26,54,76,.045);
+            border-bottom-color: #e5edf2;
+        }
+        .brand {
+            color: #1c3c55;
+            letter-spacing: .035em;
+            font-size: 14px;
+        }
+        .brand small {
+            color: #238b83;
+            letter-spacing: .08em;
+            font-size: 10px;
+        }
+        .nav-tab {
+            font-family: 'Sarabun', sans-serif;
+            font-size: 14px;
+            letter-spacing: 0;
+            text-transform: none;
+            padding: 18px 10px;
+            margin: 0 8px;
+            border-bottom-width: 3px;
+            color: #64798a;
+        }
+        .nav-tab .n {
+            display: inline-grid;
+            place-items: center;
+            width: 25px;
+            height: 25px;
+            margin-right: 7px;
+            border-radius: 50%;
+            background: #edf3f6;
+            color: #537084;
+            font-size: 11px;
+            letter-spacing: 0;
+        }
+        .nav-tab.is-active { color: #176e68; border-bottom-color: #238b83; }
+        .nav-tab.is-active .n { background: #e0f3f0; color: #176e68; }
+        .hero {
+            background: linear-gradient(120deg, #173650 0%, #24536b 58%, #267d7b 100%);
+        }
+        .hero::before {
+            background:
+                radial-gradient(circle at 85% 15%, rgba(255,255,255,.11), transparent 28%),
+                repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 90px);
+        }
+        .hero::after {
+            border-color: rgba(190,239,229,.22);
+            border-radius: 28px;
+        }
+        .hero h1 { letter-spacing: 0; font-weight: 700; }
+        .eyebrow {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 10px;
+            letter-spacing: .16em;
+        }
+        .rule { background: #56c1b2; border-radius: 10px; height: 3px; }
+        .btn {
+            font-family: 'Sarabun', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0;
+            text-transform: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            min-height: 44px;
+            box-shadow: 0 2px 5px rgba(24,50,75,.06);
+        }
+        .btn-primary { background: #1e7775; border-color: #1e7775; }
+        .btn-primary:hover:not(:disabled) { background: #155f60; border-color: #155f60; }
+        .btn-gold { background: #238b83; border-color: #238b83; }
+        .btn-gold:hover:not(:disabled) { background: #176e68; border-color: #176e68; }
+        .btn-outline { border-color: #cbd9e2; color: #35536a; background: #fff; }
+        .btn-outline:hover:not(:disabled) { background: #edf5f7; color: #173650; border-color: #a9c2ce; }
+        .btn:disabled { opacity: .45; box-shadow: none; }
+        .section-title {
+            color: #1c3b53;
+            font-size: clamp(22px, 2.3vw, 29px);
+            letter-spacing: 0;
+            font-weight: 700;
+        }
+        .step-tag {
+            font-family: 'Sarabun', sans-serif;
+            font-size: 12px;
+            letter-spacing: 0;
+            text-transform: none;
+            border-radius: 7px;
+            padding: 6px 12px;
+            background: #234a63;
+        }
+        .step-tag.gold { background: #238b83; }
+        .card, .card-soft {
+            border-radius: 14px;
+            border-color: #dce6ed;
+            box-shadow: 0 4px 16px rgba(27,62,86,.045);
+        }
+        .card-soft { background: #f7fafc; }
+        .dropzone {
+            border: 2px dashed #b8ccd7;
+            border-radius: 13px;
+            background: #f7fbfc;
+            min-height: 190px;
+        }
+        .dropzone:hover, .dropzone.is-drag {
+            border-color: #238b83;
+            background: #edf8f6;
+        }
+        .ext-chip {
+            border-radius: 5px;
+            border-color: #b9d7d3;
+            color: #176e68;
+            background: #fff;
+            letter-spacing: 0;
+        }
+        .field {
+            border-color: #cbd9e2;
+            border-radius: 8px;
+            padding: 10px 12px;
+            min-height: 42px;
+            color: #243f53;
+            font-size: 14px;
+        }
+        .field:focus {
+            border-color: #238b83;
+            box-shadow: 0 0 0 3px rgba(35,139,131,.13);
+        }
+        .field-label {
+            font-family: 'Sarabun', sans-serif;
+            font-size: 13px;
+            letter-spacing: 0;
+            text-transform: none;
+            color: #38556a;
+            margin-bottom: 7px;
+        }
+        .pick-item { white-space: normal; font-size: 13px; line-height: 1.5; }
+        .chk { width: 16px; height: 16px; accent-color: #238b83; flex: 0 0 auto; }
+        input[type=file] {
+            max-width: 100%;
+            color: #526a7b;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 13px;
+        }
+        input[type=file]::file-selector-button {
+            border-radius: 7px;
+            letter-spacing: 0;
+            text-transform: none;
+            font-family: 'Sarabun', sans-serif;
+            padding: 9px 14px;
+            background: #234a63;
+            border-color: #234a63;
+        }
+        input[type=file]::file-selector-button:hover { background: #176e68; border-color: #176e68; }
+        .stat {
+            border-radius: 8px;
+            background: #f6fafb;
+            border-color: #dce8ed;
+            font-family: 'Sarabun', sans-serif;
+            letter-spacing: 0;
+            padding: 7px 12px;
+        }
+        .stat b { color: #176e68; }
+        .table-container {
+            max-height: 560px;
+            border-radius: 0 0 14px 14px;
+        }
+        .data-table { font-size: 13px; }
+        .data-table thead th {
+            background: #244a63;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 12px;
+            letter-spacing: 0;
+            text-transform: none;
+            padding: 13px 12px;
+        }
+        .data-table thead th.th-gold,
+        .data-table thead th.th-accent { background: #176e68; color: #fff; }
+        .data-table td {
+            padding: 10px 12px;
+            border-bottom-color: #e8eef2;
+            border-right-color: #f0f4f6;
+        }
+        .data-table tbody tr:nth-child(even) td { background: #f8fbfc; }
+        .data-table tbody tr:hover td { background: #eaf5f4; }
+        .data-table .td-accent { background: #eff8f6; }
+        .cell-gold { background: #eff8f6; color: #176e68; }
+        .empty-cell {
+            font-family: 'Sarabun', sans-serif;
+            font-size: 14px;
+            padding: 58px 24px;
+            color: #8194a1;
+            letter-spacing: 0;
+        }
+        .footer {
+            background: #17324a;
+            color: #c2d1dc;
+            font-size: 13px;
+        }
+        .toast {
+            background: #173c50;
+            border-left-color: #48b6a8;
+            border-radius: 10px;
+            padding: 14px 18px;
+            box-shadow: 0 8px 28px rgba(20,49,69,.2);
+        }
+        ::-webkit-scrollbar-thumb { background: #c2d2dc; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #78aaa8; }
+
+        @media (max-width: 767px) {
+            .navbar > div { flex-wrap: wrap; gap: 4px; padding-top: 8px; }
+            .brand { padding-top: 10px !important; padding-bottom: 6px !important; }
+            .navbar nav { width: 100%; order: 3; justify-content: space-between; }
+            .nav-tab { flex: 1; padding: 12px 5px; margin: 0 2px; font-size: 13px; }
+            .hero .relative { padding-top: 42px; padding-bottom: 42px; }
+            .hero h1 { font-size: 29px; }
+            main { padding-top: 30px !important; }
+            .card { border-radius: 12px; }
+            .card.p-6, .card.p-8 { padding: 16px; }
+            .card-soft { padding: 16px; }
+            .table-container { max-height: 460px; }
+            .btn { padding: 11px 15px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
     </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+<body class="min-h-screen flex flex-col">
 
-    <!-- Top Navigation & Hero Header -->
-    <header class="relative bg-slate-950 text-white shadow-xl overflow-hidden">
-        <!-- Decorative Ambient Glow -->
-        <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-600/20 blur-3xl"></div>
-        <div class="pointer-events-none absolute -bottom-24 right-10 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl"></div>
+    <!-- Top utility bar -->
+    <div class="topbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+            <span>Condo Valuation Suite</span>
+            <span class="hidden sm:inline">ประมวลผลในเบราว์เซอร์ · ข้อมูลไม่ถูกส่งออก</span>
+        </div>
+    </div>
 
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-0">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 pb-7">
-                <div class="flex items-start gap-4">
-                    <div class="p-3.5 bg-gradient-to-br from-indigo-500/30 to-blue-500/10 border border-indigo-400/30 rounded-2xl shadow-lg backdrop-blur-md shrink-0">
-                        <svg class="w-8 h-8 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2.5 flex-wrap">
-                            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent">
-                                ระบบจัดการบัญชีราคาประเมินห้องชุด
-                            </h1>
-                            <span class="px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 rounded-full">
-                                All-in-One Suite
-                            </span>
-                        </div>
-                        <p class="text-slate-400 text-sm mt-1.5 max-w-2xl">
-                            เครื่องมือแปลงไฟล์ประกาศ (Word / PDF) เป็นตาราง Excel และเชื่อมข้อมูลบัญชีราคาประเมินอัตโนมัติในที่เดียว
-                        </p>
-                    </div>
+    <!-- Navigation -->
+    <header class="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-6">
+            <div class="brand py-4">Condo Valuation<small>Appraisal Data Suite</small></div>
+            <nav class="flex overflow-x-auto">
+                <button id="tabBtn-extract" onclick="switchTab('extract')" class="nav-tab is-active"><span class="n">01</span>แปลงไฟล์ประกาศ</button>
+                <button id="tabBtn-merge" onclick="switchTab('merge')" class="nav-tab"><span class="n">02</span>เชื่อมข้อมูล Excel</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+            <div class="eyebrow">All-in-One Suite</div>
+            <h1 class="text-3xl sm:text-5xl mt-4 max-w-3xl">เครื่องมือจัดการบัญชีราคาประเมินห้องชุด</h1>
+            <div class="rule"></div>
+            <p class="text-[#c9c3b6] max-w-2xl text-[15px] leading-relaxed" style="font-family:'Sarabun',sans-serif">
+                แปลงไฟล์ประกาศ (Word / PDF) เป็นตาราง Excel และเชื่อมข้อมูลบัญชีราคาประเมินอัตโนมัติ ครบจบในที่เดียว
+            </p>
+        </div>
+    </section>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-14 flex-1">
+
+        <!-- ================= TAB 1 ================= -->
+        <section id="panel-extract" class="space-y-8">
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+                <div>
+                    <span class="step-tag">Step 01</span>
+                    <h2 class="section-title mt-4">แปลงบัญชีราคาประเมิน <b>Word / PDF → Excel</b></h2>
+                    <div class="rule"></div>
+                    <p class="text-sm max-w-3xl muted" style="font-family:'Sarabun',sans-serif">แยกชื่ออาคารชุด (คงชื่อเต็ม), เลขทะเบียน, อำเภอ/เขต, จังหวัด และข้อมูลตารางรายชั้น พร้อมเติมค่าเซลล์ผสานอัตโนมัติ และตรวจคอลัมน์ชั้นที่/ราคา/การใช้ประโยชน์ไม่ให้เลื่อน</p>
                 </div>
-
-                <!-- Global Reset / Refresh Button -->
-                <div class="flex items-center gap-3 self-start lg:self-center">
-                    <button type="button" onclick="resetAllWorkspace()"
-                        class="spin-hover group inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-rose-500/20 text-slate-200 hover:text-rose-200 border border-white/15 hover:border-rose-400/40 backdrop-blur-md transition-all shadow-sm active:scale-95"
-                        title="ล้างข้อมูลทั้งหมดในระบบเพื่อเริ่มงานใหม่">
-                        <svg class="w-4 h-4 text-rose-300 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                        </svg>
-                        <span>เริ่มงานใหม่ (ล้างข้อมูลทั้งหมด)</span>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="btnResetExtract" type="button" disabled onclick="resetExtractTab()" class="btn btn-outline btn-sm spin-hover" title="ล้างข้อมูลในแท็บนี้">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        ล้างข้อมูล
+                    </button>
+                    <button id="btnSendToMerge" disabled onclick="sendExtractedToMerge()" class="btn btn-outline btn-sm" title="ส่งข้อมูลที่แปลงได้ไปใส่ในไฟล์ที่ 2 ของแท็บเชื่อมข้อมูลทันที">
+                        ส่งต่อไปแท็บ 2 →
+                    </button>
+                    <button id="btnExport" disabled onclick="exportToExcel()" class="btn btn-primary btn-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        ดาวน์โหลด .xlsx
                     </button>
                 </div>
             </div>
 
-            <!-- Navigation Tabs -->
-            <div class="flex space-x-2 overflow-x-auto">
-                <button id="tabBtn-extract" onclick="switchTab('extract')"
-                    class="tab-btn group flex items-center gap-2.5 px-6 py-3.5 text-sm font-semibold rounded-t-2xl bg-slate-50 text-slate-900 shadow-sm border-t-2 border-indigo-500">
-                    <span class="flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-xs">1</span>
-                    <span>แปลงไฟล์ประกาศ (Word / PDF → Excel)</span>
-                </button>
-                <button id="tabBtn-merge" onclick="switchTab('merge')"
-                    class="tab-btn group flex items-center gap-2.5 px-6 py-3.5 text-sm font-semibold rounded-t-2xl bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white border-t-2 border-transparent">
-                    <span class="flex items-center justify-center w-6 h-6 rounded-full bg-white/15 text-slate-200 group-hover:bg-white/25 text-xs font-bold">2</span>
-                    <span>เชื่อมข้อมูล Excel (ชื่อคอนโด + ชั้น + อาคาร)</span>
-                </button>
-            </div>
-        </div>
-    </header>
+            <div class="card p-6 sm:p-8">
+                <label id="dropZoneExtract" for="fileInput"
+                    ondragover="event.preventDefault(); this.classList.add('is-drag');"
+                    ondragleave="this.classList.remove('is-drag');"
+                    ondrop="event.preventDefault(); this.classList.remove('is-drag'); handleFiles(event.dataTransfer.files);"
+                    class="dropzone flex flex-col items-center justify-center w-full h-48 cursor-pointer">
+                    <svg class="w-9 h-9 mb-3" style="color:var(--gold)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    <p class="text-sm font-semibold tracking-wide" style="font-family:'Sarabun',sans-serif">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
+                    <p class="text-xs mt-2.5 flex items-center gap-2 muted" style="font-family:'Sarabun',sans-serif">รองรับ <span class="ext-chip">.docx</span> (แนะนำ) และ <span class="ext-chip">.pdf</span> เลือกหลายไฟล์พร้อมกันได้</p>
+                    <input id="fileInput" type="file" class="hidden" accept=".docx,.pdf" multiple onchange="handleFiles(this.files)" />
+                </label>
 
-    <!-- Main Content Area -->
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
-
-        <!-- ===================================================================== -->
-        <!-- TAB 1: WORD / PDF TO EXCEL EXTRACTOR                                  -->
-        <!-- ===================================================================== -->
-        <section id="panel-extract" class="space-y-6">
-            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm ring-1 ring-slate-200/80 p-6">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2.5">
-                            <span class="w-1.5 h-6 bg-gradient-to-b from-blue-600 to-indigo-600 rounded-full inline-block"></span>
-                            แปลงบัญชีราคาประเมินห้องชุด (Word / PDF → Excel)
-                        </h2>
-                        <p class="text-slate-500 text-sm mt-1">แยกชื่ออาคารชุด (คงชื่อเต็ม), เลขทะเบียน, อำเภอ/เขต, จังหวัด และข้อมูลตารางรายชั้นพร้อมเติมค่าเซลล์ผสานอัตโนมัติ</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <button id="btnResetExtract" type="button" disabled onclick="resetExtractTab()"
-                            class="spin-hover bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 text-sm shadow-2xs"
-                            title="ล้างข้อมูลในแท็บนี้">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                            <span>ล้างข้อมูล</span>
-                        </button>
-                        <button id="btnSendToMerge" disabled onclick="sendExtractedToMerge()"
-                            class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 disabled:opacity-40 disabled:cursor-not-allowed font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 text-sm"
-                            title="ส่งข้อมูลที่แปลงได้ไปใส่ในไฟล์ที่ 2 ของแท็บเชื่อมข้อมูลทันที">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
-                            <span>ส่งต่อไปเชื่อมข้อมูล (แท็บ 2)</span>
-                        </button>
-                        <button id="btnExport" disabled onclick="exportToExcel()"
-                            class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-semibold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                            <span>ดาวน์โหลด Excel (.xlsx)</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Upload Zone -->
-                <div class="mt-6">
-                    <label id="dropZoneExtract" for="fileInput"
-                        ondragover="event.preventDefault(); this.classList.add('border-indigo-500','bg-indigo-50/70');"
-                        ondragleave="this.classList.remove('border-indigo-500','bg-indigo-50/70');"
-                        ondrop="event.preventDefault(); this.classList.remove('border-indigo-500','bg-indigo-50/70'); handleFiles(event.dataTransfer.files);"
-                        class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl cursor-pointer bg-gradient-to-b from-slate-50/80 to-indigo-50/30 hover:from-indigo-50/40 hover:to-blue-50/50 transition-all group">
-                        <div class="flex flex-col items-center justify-center pt-5 pb-6 px-4 text-center">
-                            <div class="p-3 bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/80 mb-2.5 group-hover:scale-105 group-hover:ring-indigo-300 transition">
-                                <svg class="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                            </div>
-                            <p class="text-sm text-slate-800 font-semibold">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
-                            <p class="text-xs text-slate-500 mt-1">รองรับไฟล์ <span class="font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">.docx</span> (แนะนำ) และ <span class="font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">.pdf</span> (เลือกพร้อมกันได้หลายไฟล์)</p>
-                        </div>
-                        <input id="fileInput" type="file" class="hidden" accept=".docx,.pdf" multiple onchange="handleFiles(this.files)" />
-                    </label>
-                </div>
-
-                <!-- Status & Stats -->
-                <div id="statusBar" class="hidden mt-4 p-3.5 rounded-xl bg-slate-50 ring-1 ring-slate-200/80 text-sm flex flex-wrap items-center justify-between gap-2">
-                    <span id="statusText" class="font-medium text-slate-700 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        กำลังประมวลผล...
+                <div id="statusBar" class="hidden mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <span id="statusText" class="font-medium flex items-center gap-2" style="font-family:'Sarabun',sans-serif">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> กำลังประมวลผล...
                     </span>
-                    <div class="flex gap-2.5 text-xs tabular-nums">
-                        <span class="bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200/70 px-3 py-1 rounded-full font-semibold">โครงการ: <span id="statCondos">0</span></span>
-                        <span class="bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/70 px-3 py-1 rounded-full font-semibold">รายการทั้งหมด: <span id="statRows">0</span> แถว</span>
+                    <div class="flex gap-3 tabular-nums">
+                        <span class="stat">โครงการ<b id="statCondos">0</b></span>
+                        <span class="stat">รายการทั้งหมด<b id="statRows">0</b> แถว</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Preview Table (Tab 1) -->
-            <div class="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-2 bg-slate-50/70">
-                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
-                        <span>ตัวอย่างข้อมูลที่แยกได้ (Preview)</span>
-                    </h3>
-                    <span class="text-xs text-slate-500">* ชื่ออาคารชุดจะแสดงตามประกาศเต็ม (ไม่แยกอาคารต่อท้าย)</span>
+            <div class="card">
+                <div class="px-6 py-4 border-b flex flex-wrap justify-between items-center gap-2" style="border-color:var(--line);background:var(--paper)">
+                    <h3 class="text-xs font-bold tracking-[.18em] uppercase">ตัวอย่างข้อมูลที่แยกได้ · Preview</h3>
+                    <span class="text-xs muted" style="font-family:'Sarabun',sans-serif">* ชื่ออาคารชุดแสดงตามประกาศเต็ม (ไม่แยกอาคารต่อท้าย)</span>
                 </div>
                 <div class="table-container">
-                    <table class="w-full text-sm text-left border-collapse">
-                        <thead class="bg-slate-900 text-slate-100 text-xs uppercase tracking-wider">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <th class="px-3 py-3.5 border-r border-slate-800 w-24 text-center">ลำดับเพิ่มเติม</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800 w-28 text-center bg-amber-950 text-amber-200">ลำดับในประกาศ</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800">ชื่ออาคารชุด</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800 bg-indigo-950 text-indigo-200">เลขทะเบียน</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800">อำเภอ/เขต</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800">จังหวัด</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800 text-center">อาคาร</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800 text-center">ชั้นที่</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800 text-right">ราคาประเมิน (บาท/ตร.ม.)</th>
-                                <th class="px-3 py-3.5 border-r border-slate-800">การใช้ประโยชน์</th>
-                                <th class="px-3 py-3.5">UNIT_NO</th>
+                                <th class="text-center">ลำดับเพิ่มเติม</th>
+                                <th class="text-center th-gold">ลำดับในประกาศ</th>
+                                <th>ชื่ออาคารชุด</th>
+                                <th class="th-gold">เลขทะเบียน</th>
+                                <th>อำเภอ/เขต</th>
+                                <th>จังหวัด</th>
+                                <th class="text-center">อาคาร</th>
+                                <th class="text-center">ชั้นที่</th>
+                                <th class="text-right">ราคาประเมิน (บาท/ตร.ม.)</th>
+                                <th>การใช้ประโยชน์</th>
+                                <th>UNIT_NO</th>
                             </tr>
                         </thead>
-                        <tbody id="previewBody" class="divide-y divide-slate-100">
-                            <tr>
-                                <td colspan="11" class="px-6 py-16 text-center text-slate-400">
-                                    ยังไม่มีข้อมูล กรุณาอัปโหลดไฟล์ .docx หรือ .pdf ด้านบน
-                                </td>
-                            </tr>
+                        <tbody id="previewBody">
+                            <tr><td colspan="11" class="empty-cell">ยังไม่มีข้อมูล กรุณาอัปโหลดไฟล์ .docx หรือ .pdf ด้านบน</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- TAB 2: EXCEL CONDO MERGER                                             -->
-        <!-- ===================================================================== -->
-        <section id="panel-merge" class="hidden space-y-6">
-            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm ring-1 ring-slate-200/80 p-6">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2.5">
-                            <span class="w-1.5 h-6 bg-gradient-to-b from-indigo-600 to-emerald-500 rounded-full inline-block"></span>
-                            เชื่อมข้อมูล Excel (ชื่อคอนโด + ชั้น + อาคาร)
-                        </h2>
-                        <p class="text-slate-500 text-sm mt-1">
-                            จับคู่ด้วย <b class="text-slate-700">ชื่อคอนโด</b> → <b class="text-slate-700">ชั้น</b> → <b class="text-slate-700">อาคาร</b> (ไม่ใช้เลขทะเบียน เพราะไฟล์บัญชีราคาอาจไม่มีเลขทะเบียน) รองรับชื่อสะกดต่าง/ช่องว่างต่าง, ช่วงชั้น (1-2, "6,7"), อาคาร เอ=A และแถวที่คอลัมน์เลื่อน
-                        </p>
+        <!-- ================= TAB 2 ================= -->
+        <section id="panel-merge" class="hidden space-y-8">
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+                <div>
+                    <span class="step-tag gold">Step 02</span>
+                    <h2 class="section-title mt-4">เชื่อมข้อมูล Excel <b>ชื่อคอนโด + ชั้น + อาคาร</b></h2>
+                    <div class="rule"></div>
+                    <p class="text-sm max-w-3xl muted" style="font-family:'Sarabun',sans-serif">
+                        จับคู่ด้วย <b>ชื่อคอนโด</b> → <b>ชั้น</b> → <b>อาคาร</b> (ไม่ใช้เลขทะเบียน เพราะไฟล์บัญชีราคาอาจไม่มี) รองรับชื่อสะกดต่าง/ช่องว่างต่าง, ช่วงชั้น (1-2, "6,7"), อาคาร เอ=A และแถวที่คอลัมน์เลื่อน
+                    </p>
+                </div>
+                <button id="btnResetMerge" type="button" disabled onclick="resetMergeTab()" class="btn btn-outline btn-sm spin-hover" title="ล้างไฟล์และผลลัพธ์ในแท็บเชื่อมข้อมูล">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    ล้างข้อมูลแท็บนี้
+                </button>
+            </div>
+
+            <div class="card p-6 sm:p-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="card-soft p-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="step-tag">ไฟล์ที่ 1 · ตารางหลัก</span>
+                            <span id="badge_main" class="badge-file">ยังไม่ได้เลือกไฟล์</span>
+                        </div>
+                        <input type="file" id="fileMain" accept=".xlsx,.xls,.csv" onchange="loadWorkbook(this,'main')" class="mt-5 block w-full text-sm cursor-pointer"/>
+                        <div id="cfg_main" class="hidden mt-5 pt-5 border-t space-y-3" style="border-color:var(--line)"></div>
                     </div>
-                    <div class="shrink-0">
-                        <button id="btnResetMerge" type="button" disabled onclick="resetMergeTab()"
-                            class="spin-hover bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 text-sm shadow-2xs"
-                            title="ล้างไฟล์และผลลัพธ์ในแท็บเชื่อมข้อมูล">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                            <span>ล้างข้อมูลแท็บนี้</span>
-                        </button>
+
+                    <div class="card-soft p-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="step-tag gold">ไฟล์ที่ 2 · บัญชีราคาประเมิน</span>
+                            <span id="badge_price" class="badge-file">ยังไม่ได้เลือกไฟล์</span>
+                        </div>
+                        <input type="file" id="filePrice" accept=".xlsx,.xls,.csv" onchange="loadWorkbook(this,'price')" class="mt-5 block w-full text-sm cursor-pointer"/>
+                        <div id="cfg_price" class="hidden mt-5 pt-5 border-t space-y-3" style="border-color:var(--line)"></div>
                     </div>
                 </div>
 
-                <!-- File Upload Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-                    <!-- Main File -->
-                    <div class="rounded-2xl p-5 bg-gradient-to-br from-blue-50/60 via-white to-slate-50/40 ring-1 ring-blue-200/80 shadow-2xs">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-2xs">ไฟล์ที่ 1 (ตารางหลัก)</span>
-                            <div class="flex items-center gap-1.5">
-                                <span id="badge_main" class="text-xs text-slate-400">ยังไม่ได้เลือกไฟล์</span>
-                                <button id="clear_main" type="button" onclick="clearSingleWorkbook('main')" class="hidden text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-1.5 py-0.5 rounded-md font-semibold transition" title="ลบไฟล์ที่ 1">✕</button>
-                            </div>
-                        </div>
-                        <input type="file" id="fileMain" accept=".xlsx,.xls,.csv" onchange="loadWorkbook(this,'main')"
-                            class="mt-3.5 block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer transition"/>
-                        <div id="cfg_main" class="hidden mt-4 pt-4 border-t border-blue-100 space-y-3"></div>
-                    </div>
-
-                    <!-- Price File -->
-                    <div class="rounded-2xl p-5 bg-gradient-to-br from-emerald-50/60 via-white to-slate-50/40 ring-1 ring-emerald-200/80 shadow-2xs">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-2xs">ไฟล์ที่ 2 (บัญชีราคาประเมิน)</span>
-                            <div class="flex items-center gap-1.5">
-                                <span id="badge_price" class="text-xs text-slate-400">ยังไม่ได้เลือกไฟล์</span>
-                                <button id="clear_price" type="button" onclick="clearSingleWorkbook('price')" class="hidden text-xs text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-1.5 py-0.5 rounded-md font-semibold transition" title="ลบไฟล์ที่ 2">✕</button>
-                            </div>
-                        </div>
-                        <input type="file" id="filePrice" accept=".xlsx,.xls,.csv" onchange="loadWorkbook(this,'price')"
-                            class="mt-3.5 block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer transition"/>
-                        <div id="cfg_price" class="hidden mt-4 pt-4 border-t border-emerald-100 space-y-3"></div>
-                    </div>
-                </div>
-
-                <!-- Matching Key Settings -->
-                <div class="mt-6 p-4 rounded-xl bg-slate-50/90 ring-1 ring-slate-200/80 flex flex-wrap items-center gap-3">
-                    <label class="text-sm font-semibold text-slate-700">จำนวนคอลัมน์ที่ใช้เชื่อมข้อมูล:</label>
-                    <select id="nKeys" onchange="applyKeys()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none shadow-2xs">
+                <div class="mt-6 p-4 card-soft flex flex-wrap items-center gap-4">
+                    <label class="field-label !mb-0">จำนวนคอลัมน์ที่ใช้เชื่อมข้อมูล</label>
+                    <select id="nKeys" onchange="applyKeys()" class="field !w-auto">
                         <option value="1">1 คอลัมน์ (ชื่อคอนโด)</option>
                         <option value="2">2 คอลัมน์ (ชื่อ + ชั้น)</option>
                         <option value="3" selected>3 คอลัมน์ (ชื่อ + ชั้น + อาคาร)</option>
                     </select>
-                    <span class="text-xs text-slate-500">คอลัมน์ที่ไม่ใช้เชื่อมจะถูกซ่อนจากช่องเลือกด้านบน</span>
+                    <span class="text-xs muted" style="font-family:'Sarabun',sans-serif">คอลัมน์ที่ไม่ใช้เชื่อมจะถูกซ่อนจากช่องเลือกด้านบน</span>
                 </div>
 
-                <!-- Column Picker -->
-                <div id="colPicker" class="hidden mt-6 pt-5 border-t border-slate-200/80">
-                    <h3 class="font-bold text-slate-800 mb-3 text-sm">
-                        เลือกคอลัมน์ที่ต้องการในผลลัพธ์
-                        <span class="text-xs font-normal text-slate-500">(ติ๊กเพิ่ม/เอาออกได้ทันที ไม่ต้องประมวลผลใหม่)</span>
-                    </h3>
+                <div id="colPicker" class="hidden mt-8 pt-6 border-t" style="border-color:var(--line)">
+                    <h3 class="text-xs font-bold tracking-[.18em] uppercase mb-4">เลือกคอลัมน์ในผลลัพธ์ <span class="font-normal normal-case tracking-normal muted" style="font-family:'Sarabun',sans-serif">(ติ๊กเพิ่ม/เอาออกได้ทันที ไม่ต้องประมวลผลใหม่)</span></h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="p-4 rounded-xl bg-blue-50/40 ring-1 ring-blue-100">
-                            <div class="text-sm font-bold text-blue-800 mb-2 flex items-center justify-between">
+                        <div class="card-soft p-5">
+                            <div class="text-xs font-bold tracking-[.14em] uppercase mb-3 flex items-center justify-between">
                                 <span>คอลัมน์จากไฟล์ที่ 1</span>
-                                <div class="space-x-2 text-xs font-medium">
-                                    <button type="button" class="text-blue-600 hover:underline" onclick="setAll('main',true)">เลือกทั้งหมด</button>
-                                    <span class="text-slate-300">|</span>
-                                    <button type="button" class="text-slate-500 hover:underline" onclick="setAll('main',false)">ไม่เลือก</button>
+                                <div class="space-x-2 normal-case tracking-normal font-medium" style="font-family:'Sarabun',sans-serif">
+                                    <button type="button" class="hover:underline" style="color:var(--gold-dark)" onclick="setAll('main',true)">เลือกทั้งหมด</button>
+                                    <span class="muted">|</span>
+                                    <button type="button" class="muted hover:underline" onclick="setAll('main',false)">ไม่เลือก</button>
                                 </div>
                             </div>
-                            <div id="pickMain" class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs max-h-40 overflow-auto"></div>
+                            <div id="pickMain" class="flex flex-wrap gap-x-5 gap-y-2 text-xs max-h-40 overflow-auto" style="font-family:'Sarabun',sans-serif"></div>
                         </div>
-                        <div class="p-4 rounded-xl bg-emerald-50/40 ring-1 ring-emerald-100">
-                            <div class="text-sm font-bold text-emerald-800 mb-2 flex items-center justify-between">
+                        <div class="card-soft p-5">
+                            <div class="text-xs font-bold tracking-[.14em] uppercase mb-3 flex items-center justify-between">
                                 <span>คอลัมน์จากไฟล์ที่ 2 (ต่อท้าย)</span>
-                                <div class="space-x-2 text-xs font-medium">
-                                    <button type="button" class="text-emerald-600 hover:underline" onclick="setAll('price',true)">เลือกทั้งหมด</button>
-                                    <span class="text-slate-300">|</span>
-                                    <button type="button" class="text-slate-500 hover:underline" onclick="setAll('price',false)">ไม่เลือก</button>
+                                <div class="space-x-2 normal-case tracking-normal font-medium" style="font-family:'Sarabun',sans-serif">
+                                    <button type="button" class="hover:underline" style="color:var(--gold-dark)" onclick="setAll('price',true)">เลือกทั้งหมด</button>
+                                    <span class="muted">|</span>
+                                    <button type="button" class="muted hover:underline" onclick="setAll('price',false)">ไม่เลือก</button>
                                 </div>
                             </div>
-                            <div id="pickPrice" class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs max-h-40 overflow-auto"></div>
-                            <div class="mt-3 pt-2 border-t border-emerald-100">
-                                <label class="text-xs inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer">
-                                    <input type="checkbox" id="pickStatus" checked onchange="state.showStatus=this.checked;refresh()" class="rounded text-emerald-600">
+                            <div id="pickPrice" class="flex flex-wrap gap-x-5 gap-y-2 text-xs max-h-40 overflow-auto" style="font-family:'Sarabun',sans-serif"></div>
+                            <div class="mt-4 pt-3 border-t" style="border-color:var(--line)">
+                                <label class="pick-item text-xs font-medium" style="font-family:'Sarabun',sans-serif">
+                                    <input type="checkbox" id="pickStatus" checked onchange="state.showStatus=this.checked;refresh()" class="chk">
                                     เพิ่มคอลัมน์ "ผลการจับคู่"
                                 </label>
                             </div>
@@ -308,50 +576,41 @@
                     </div>
                 </div>
 
-                <!-- Action Bar -->
-                <div class="mt-6 flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-slate-200/80">
-                    <div id="mergeStats" class="text-sm text-slate-600 tabular-nums">อัปโหลดไฟล์ทั้ง 2 แล้วตรวจสอบคอลัมน์ตัวเชื่อม</div>
+                <div class="mt-8 flex flex-wrap items-center justify-between gap-4 pt-6 border-t" style="border-color:var(--line)">
+                    <div id="mergeStats" class="text-sm tabular-nums muted" style="font-family:'Sarabun',sans-serif">อัปโหลดไฟล์ทั้ง 2 แล้วตรวจสอบคอลัมน์ตัวเชื่อม</div>
                     <div class="flex flex-wrap gap-3">
-                        <button id="btnMerge" disabled onclick="mergeData()"
-                            class="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
-                            <span>⚡ ประมวลผลเชื่อมข้อมูล</span>
-                        </button>
-                        <button id="btnDownload" disabled onclick="downloadMergedExcel()"
-                            class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
-                            <span>📥 ดาวน์โหลด (.xlsx)</span>
-                        </button>
+                        <button id="btnMerge" disabled onclick="mergeData()" class="btn btn-primary">ประมวลผลเชื่อมข้อมูล</button>
+                        <button id="btnDownload" disabled onclick="downloadMergedExcel()" class="btn btn-gold">ดาวน์โหลด .xlsx</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Preview Table (Tab 2) -->
-            <div class="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-200/80 font-bold text-slate-800 bg-slate-50/70 flex flex-wrap justify-between items-center gap-2">
-                    <span>ตัวอย่างผลลัพธ์ (100 แถวแรก)</span>
-                    <span class="text-xs font-normal text-slate-500">— ผลลัพธ์ 1 แถวต่อ 1 แถวของไฟล์หลัก</span>
+            <div class="card">
+                <div class="px-6 py-4 border-b flex flex-wrap justify-between items-center gap-2" style="border-color:var(--line);background:var(--paper)">
+                    <h3 class="text-xs font-bold tracking-[.18em] uppercase">ตัวอย่างผลลัพธ์ · 100 แถวแรก</h3>
+                    <span class="text-xs muted" style="font-family:'Sarabun',sans-serif">ผลลัพธ์ 1 แถวต่อ 1 แถวของไฟล์หลัก</span>
                 </div>
                 <div class="table-container">
-                    <table class="w-full text-xs text-left border-collapse">
-                        <thead id="previewHead" class="bg-slate-900 text-slate-100"></thead>
-                        <tbody id="previewBodyMerge" class="divide-y divide-slate-100">
-                            <tr><td class="px-6 py-16 text-center text-slate-400">ยังไม่มีข้อมูลผลลัพธ์</td></tr>
+                    <table class="data-table">
+                        <thead id="previewHead"></thead>
+                        <tbody id="previewBodyMerge">
+                            <tr><td class="empty-cell">ยังไม่มีข้อมูลผลลัพธ์</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
-
     </main>
 
-    <!-- Footer -->
-    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 mt-8">
-        ประมวลผลทั้งหมดภายในเบราว์เซอร์ของคุณ (Client-Side) ข้อมูลไม่ถูกอัปโหลดไปยังเซิร์ฟเวอร์ภายนอก
+    <footer class="footer mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row justify-between gap-3">
+            <span class="brand !text-white !text-[11px]">Condo Valuation<small>Appraisal Data Suite</small></span>
+            <span style="font-family:'Sarabun',sans-serif">ประมวลผลทั้งหมดภายในเบราว์เซอร์ของคุณ (Client-Side) ข้อมูลไม่ถูกอัปโหลดไปยังเซิร์ฟเวอร์ภายนอก</span>
+        </div>
     </footer>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700/80 transition-all">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="toastMsg">ล้างข้อมูลเรียบร้อยแล้ว</span>
+    <div id="toast" class="toast fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 text-sm font-medium px-5 py-3.5 shadow-xl">
+        <span id="toastMsg" style="font-family:'Sarabun',sans-serif">ล้างข้อมูลเรียบร้อยแล้ว</span>
     </div>
 
     <script>
@@ -386,7 +645,7 @@
 
             document.getElementById('previewBody').innerHTML = `
                 <tr>
-                    <td colspan="11" class="px-6 py-16 text-center text-slate-400">
+                    <td colspan="11" class="empty-cell">
                         ยังไม่มีข้อมูล กรุณาอัปโหลดไฟล์ .docx หรือ .pdf ด้านบน
                     </td>
                 </tr>`;
@@ -405,10 +664,8 @@
             const badge = document.getElementById('badge_' + type);
             if (badge) {
                 badge.textContent = 'ยังไม่ได้เลือกไฟล์';
-                badge.className = 'text-xs text-slate-400';
+                badge.className = 'badge-file';
             }
-            const clearBtn = document.getElementById('clear_' + type);
-            if (clearBtn) clearBtn.classList.add('hidden');
 
             const cfg = document.getElementById('cfg_' + type);
             if (cfg) {
@@ -423,7 +680,7 @@
             document.getElementById('mergeStats').textContent = 'อัปโหลดไฟล์ทั้ง 2 แล้วตรวจสอบคอลัมน์ตัวเชื่อม';
             document.getElementById('previewHead').innerHTML = '';
             document.getElementById('previewBodyMerge').innerHTML =
-                '<tr><td class="px-6 py-16 text-center text-slate-400">ยังไม่มีข้อมูลผลลัพธ์</td></tr>';
+                '<tr><td class="empty-cell">ยังไม่มีข้อมูลผลลัพธ์</td></tr>';
         }
 
         function resetMergeTab(silent = false) {
@@ -436,37 +693,18 @@
             if (!silent) showToast('ล้างข้อมูลแท็บเชื่อมข้อมูล Excel เรียบร้อยแล้ว');
         }
 
-        function resetAllWorkspace() {
-            const hasAnyData = extractedData.length > 0 || state.main.wb || state.price.wb || state.merged.length > 0;
-            if (hasAnyData && !confirm('ต้องการล้างข้อมูลทั้งหมดในระบบเพื่อเริ่มงานใหม่ใช่หรือไม่?')) {
-                return;
-            }
-            resetExtractTab(true);
-            resetMergeTab(true);
-            switchTab('extract');
-            showToast('รีเฟรชระบบเรียบร้อย พร้อมเริ่มงานใหม่');
-        }
-
         // =========================================================================
         // TAB SWITCHING LOGIC
         // =========================================================================
         function switchTab(tabName) {
-            const tabs = ['extract', 'merge'];
-            tabs.forEach(t => {
+            ['extract', 'merge'].forEach(t => {
                 const btn = document.getElementById('tabBtn-' + t);
                 const panel = document.getElementById('panel-' + t);
-                const badge = btn.querySelector('span:first-child');
-
-                if (t === tabName) {
-                    panel.classList.remove('hidden');
-                    btn.className = 'tab-btn group flex items-center gap-2.5 px-6 py-3.5 text-sm font-semibold rounded-t-2xl bg-slate-50 text-slate-900 shadow-sm border-t-2 border-indigo-500';
-                    badge.className = 'flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-xs';
-                } else {
-                    panel.classList.add('hidden');
-                    btn.className = 'tab-btn group flex items-center gap-2.5 px-6 py-3.5 text-sm font-semibold rounded-t-2xl bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white border-t-2 border-transparent';
-                    badge.className = 'flex items-center justify-center w-6 h-6 rounded-full bg-white/15 text-slate-200 group-hover:bg-white/25 text-xs font-bold';
-                }
+                const on = t === tabName;
+                panel.classList.toggle('hidden', !on);
+                btn.classList.toggle('is-active', on);
             });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         // =========================================================================
@@ -475,9 +713,46 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         let extractedData = [];
 
-        // แยกคอลัมน์ "การใช้ประโยชน์" เดิมเลียนแบบสูตร Excel:
-        // การใช้ประโยชน์: =IF(ISNUMBER(FIND("เลขที่", I2)), TRIM(LEFT(I2, FIND("เลขที่", I2)-1)) & IFERROR(MID(I2, FIND("/พื้นที่", I2), LEN(I2)), ""), I2)
-        // UNIT_NO: =IF(ISNUMBER(FIND("เลขที่", I2)), TRIM(MID(I2, FIND("เลขที่", I2)+6, IFERROR(FIND("/พื้นที่", I2), LEN(I2)+1) - (FIND("เลขที่", I2)+6))), "")
+        // แปลงอักขระ Private Use Area (U+F700 - U+F71A) จากฟอนต์ไทยรุ่นเก่า (Mac/UPC/PSL)
+        // ให้กลับเป็นสระและวรรณยุกต์ไทย Unicode มาตรฐานครบทุกตัว
+        const THAI_PUA_MAP = {
+            '\uF700': '\u0E10', // ฐ (ไม่มีเชิง)
+            '\uF701': '\u0E34', // ิ (หลบหาง ป/ฝ/ฟ)
+            '\uF702': '\u0E35', // ี
+            '\uF703': '\u0E36', // ึ
+            '\uF704': '\u0E37', // ื
+            '\uF705': '\u0E48', // ่ (ยกสูง/หลบสระบน)
+            '\uF706': '\u0E49', // ้
+            '\uF707': '\u0E4A', // ๊
+            '\uF708': '\u0E4B', // ๋
+            '\uF709': '\u0E4C', // ์ (ยกสูง)
+            '\uF70A': '\u0E48', // ่ (ต่ำ/ไม่มีสระบน)
+            '\uF70B': '\u0E49', // ้
+            '\uF70C': '\u0E4A', // ๊
+            '\uF70D': '\u0E4B', // ๋
+            '\uF70E': '\u0E4C', // ์ (การันต์ต่ำ เช่น เคย์ลาร์)
+            '\uF70F': '\u0E0D', // ญ (ไม่มีเชิง)
+            '\uF710': '\u0E31', // ั (หลบหาง ป/ฝ/ฟ)
+            '\uF711': '\u0E47', // ็
+            '\uF712': '\u0E47', // ็ (หลบหาง)
+            '\uF713': '\u0E48', // ่
+            '\uF714': '\u0E49', // ้
+            '\uF715': '\u0E4A', // ๊
+            '\uF716': '\u0E4B', // ๋
+            '\uF717': '\u0E4C', // ์
+            '\uF718': '\u0E38', // ุ (หลบเชิง ฎ/ฏ)
+            '\uF719': '\u0E39', // ู (หลบเชิง ฎ/ฏ)
+            '\uF71A': '\u0E3A'  // ฺ (พินทุ)
+        };
+
+        function normalizeThaiText(value) {
+            return String(value ?? '')
+                .replace(/[\uF700-\uF71A]/g, ch => THAI_PUA_MAP[ch] || ch)
+                .replace(/\u0E4D\u0E32/g, '\u0E33') // นิคหิต + สระอา -> สระอำ (ำ)
+                .normalize('NFC');
+        }
+
+        // แยกคอลัมน์ "การใช้ประโยชน์" เดิมเลียนแบบสูตร Excel
         function splitUsageAndUnitNo(rawUsage) {
             const s = String(rawUsage ?? '');
             const idx = s.indexOf('เลขที่');
@@ -490,7 +765,7 @@
             const midPart = areaIdx !== -1 ? s.slice(areaIdx) : '';
             const usage = (leftPart + midPart).trim();
 
-            const start = idx + 6; // ความยาวคำว่า "เลขที่" ในสูตร Excel (+6)
+            const start = idx + 6;
             const end = areaIdx !== -1 ? areaIdx : s.length;
             const unitNo = s.slice(start, end).trim();
 
@@ -498,6 +773,9 @@
         }
 
         function pushExtractedRow(item) {
+            item = Object.fromEntries(Object.entries(item).map(([key, value]) =>
+                [key, typeof value === 'string' ? normalizeThaiText(value) : value]));
+            if ([item.tableBuilding, item.floor, item.price, item.usage].some(v => typeof v === 'string' && isHeaderText(v))) return;
             const { usage, unitNo } = splitUsageAndUnitNo(item.usage);
             extractedData.push({
                 seqNo: extractedData.length + 1,
@@ -525,6 +803,10 @@
                 }
             }
 
+            extractedData = extractedData.filter(r =>
+                ![r.tableBuilding, r.floor, r.price, r.usage].some(v => typeof v === 'string' && (isHeaderText(v) || HEADER_LOOSE_RE.test(squash(v)) && !isPriceLike(r.price))));
+            extractedData.forEach((r, i) => { r.seqNo = i + 1; });
+
             renderTable();
             statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ประมวลผลเสร็จสิ้น (${files.length} ไฟล์)`;
             const hasData = extractedData.length > 0;
@@ -543,7 +825,6 @@
             let regNo = '';
             let announceOrder = '';
 
-            // ดึงเลขที่อยู่หน้าคำว่า "อาคารชุด" (เช่น "150 อาคารชุด การ์ดิเนีย" -> "150")
             const orderMatch = clean.match(/^(\d+)\s+(?=อาคา?รชุด(?:\s|$))/);
             if (orderMatch) {
                 announceOrder = orderMatch[1].trim();
@@ -594,7 +875,7 @@
             const elements = doc.body.children;
             for (let el of elements) {
                 if (el.tagName === 'P' || el.tagName.startsWith('H')) {
-                    const text = el.textContent.replace(/\s+/g, ' ').trim();
+                    const text = normalizeThaiText(el.textContent).replace(/\s+/g, ' ').trim();
                     if (isCondoHeaderLine(text)) {
                         const parsed = parseCondoHeader(text);
                         currentMeta.announceOrder = parsed.announceOrder;
@@ -627,7 +908,7 @@
                     while (matrix[r][cIdx] !== undefined) cIdx++;
 
                     const cell = cells[i];
-                    const text = cell.textContent.replace(/\s+/g, ' ').trim();
+                    const text = normalizeThaiText(cell.textContent).replace(/\s+/g, ' ').trim();
                     const rowspan = parseInt(cell.getAttribute('rowspan') || '1', 10);
                     const colspan = parseInt(cell.getAttribute('colspan') || '1', 10);
 
@@ -653,29 +934,33 @@
 
         function detectUsageHeaderInfo(matrix) {
             if (matrix.length === 0) return null;
-            const searchLimit = Math.min(5, matrix.length);
+            const searchLimit = Math.min(6, matrix.length);
             const maxCols = matrix[0].length;
             const combined = new Array(maxCols).fill('');
             const headerRowsText = [];
 
             for (let r = 0; r < searchLimit; r++) {
+                if ((matrix[r] || []).some(isPriceLike)) break;
                 const rowTextList = [];
                 for (let c = 0; c < maxCols; c++) {
                     const cellText = matrix[r][c] || '';
-                    combined[c] = (combined[c] + ' ' + cellText).trim();
+                    if (!combined[c].includes(cellText)) combined[c] = (combined[c] + ' ' + cellText).trim();
                     rowTextList.push(cellText);
                 }
                 headerRowsText.push(rowTextList);
 
-                const idxLevel = combined.findIndex(t => t.includes('ชั้นที่'));
-                const idxUsage = combined.findIndex(t => t.includes('การใช้ประโยชน์'));
-                const idxPrice = combined.findIndex(t =>
-                    t.includes('ราคาประเมินห้องชุด') ||
-                    t.includes('บาทต่อตารางเมตร') ||
-                    t.includes('ระเบียง/ที่วางแอร์')
+                const idxLevel = combined.findIndex(t => squash(t).includes('ชั้นที่') || /^ชั้น(\s|$)/.test(t));
+                const idxUsage = combined.findIndex(t => squash(t).includes('การใช้ประโยชน์'));
+                let idxPrice = combined.findIndex(t =>
+                    squash(t).includes('ราคาประเมินห้องชุด') ||
+                    squash(t).includes('บาทต่อตารางเมตร') ||
+                    squash(t).includes('ระเบียง/ที่วางแอร์')
                 );
+                if (idxPrice === -1) idxPrice = combined.findIndex(t => squash(t).includes('ราคา'));
 
                 if (idxLevel !== -1 && idxUsage !== -1 && idxPrice !== -1) {
+                    const idxBld = combined.findIndex(t =>
+                        t.includes('อาคาร') && !t.includes('อาคารชุด') && !t.includes('ชั้นที่') && !t.includes('การใช้ประโยชน์'));
                     const subHeaders = [];
                     for (let hr = 0; hr <= r; hr++) {
                         const textVal = headerRowsText[hr]?.[idxPrice] || '';
@@ -687,7 +972,7 @@
                             }
                         });
                     }
-                    return { usageCol: idxUsage, priceCol: idxPrice, headerEndRow: r, subHeaders };
+                    return { floorCol: idxLevel, usageCol: idxUsage, priceCol: idxPrice, bldCol: idxBld, headerEndRow: r, subHeaders };
                 }
             }
             return null;
@@ -738,9 +1023,62 @@
             return false;
         }
 
+        const NO_PRICE_RE = /ไม่ประเมิน|ทรัพย์ส่วนกลาง|ส่วนกลาง/;
+        function isPriceNumber(s) {
+            const t = String(s ?? '').replace(/\s+/g, '').trim();
+            return /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) || /^\d{4,}(\.\d+)?$/.test(t);
+        }
+        function isPriceLike(s) {
+            const t = String(s ?? '').replace(/\s+/g, '').trim();
+            if (!t) return false;
+            return isPriceNumber(t) || /^[-–—]+$/.test(t) || NO_PRICE_RE.test(t);
+        }
+        function isFloorLike(s) {
+            const t = String(s ?? '').trim();
+            if (!t || t.length > 30 || isPriceNumber(t) || NO_PRICE_RE.test(t) || /^[-–—]+$/.test(t)) return false;
+            return /\d/.test(t) || /ชั้น|ดาดฟ้า|ใต้ดิน|ลอย|Mezz|^[A-Za-z]{1,3}$/i.test(t);
+        }
+
+        const squash = t => String(t ?? '').replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+        const HEADER_STRICT_RE = /ชั้นที่|ราคาประเมิน|การใช้ประโยชน์|บาทต่อตารางเมตร|บาท\/ตร\.?ม/;
+        const HEADER_LOOSE_RE = /ที่วางแอร์|ห้องชุด\/ระเบียง|ระเบียง\/ที่/;
+        function isHeaderText(t) {
+            const x = squash(t);
+            return HEADER_STRICT_RE.test(x) || /^อาคาร$/.test(x) || /^ลำดับ(ที่)?$/.test(x);
+        }
+        function isHeaderRow(cells) {
+            const vals = cells.map(c => String(c ?? '').trim()).filter(Boolean);
+            if (vals.length === 0) return false;
+            if (vals.some(isPriceLike)) return false;
+            return vals.some(v => isHeaderText(v) || HEADER_LOOSE_RE.test(squash(v)));
+        }
+
+        function rowLooksAligned(floor, price, usage) {
+            if (isPriceNumber(floor)) return false;
+            if (isPriceNumber(usage) && !isPriceNumber(price)) return false;
+            return true;
+        }
+
+        function classifyByContent(cells) {
+            const vals = cells.map(c => String(c ?? '').trim());
+            const pIdx = vals.findIndex(isPriceNumber);
+            if (pIdx === -1) return null;
+            const before = vals.slice(0, pIdx).filter(Boolean);
+            const after = vals.slice(pIdx + 1);
+            let floor = '', bld = '';
+            const fIdx = before.map((v, i) => isFloorLike(v) ? i : -1).filter(i => i >= 0).pop();
+            if (fIdx !== undefined) {
+                floor = before[fIdx];
+                bld = before.slice(0, fIdx).join(' ');
+            }
+            const usage = after.find(v => v && !isPriceNumber(v)) || '';
+            return { floor, bld, price: vals[pIdx], usage };
+        }
+
         function parseHtmlTable(tableEl, meta) {
             const rows = tableEl.querySelectorAll('tr');
             let lastTableBuilding = '';
+            let lastFloor = '';
 
             const usageMatrix = expandTableToExactMatrix(tableEl);
             const tableHasBuildingCol = hasBuildingColumn(usageMatrix);
@@ -749,67 +1087,53 @@
             if (usageInfo) {
                 persistentUsageInfo = usageInfo;
             } else if (persistentUsageInfo && usageMatrix.length > 0 &&
-                       usageMatrix[0].length > Math.max(persistentUsageInfo.usageCol, persistentUsageInfo.priceCol)) {
+                       usageMatrix[0].length > Math.max(persistentUsageInfo.usageCol, persistentUsageInfo.priceCol, persistentUsageInfo.floorCol)) {
                 usageInfo = { ...persistentUsageInfo, headerEndRow: -1 };
             }
 
             rows.forEach((tr, rowIdx) => {
-                const cells = Array.from(tr.querySelectorAll('td, th')).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+                const cells = Array.from(tr.querySelectorAll('td, th')).map(c => normalizeThaiText(c.textContent).replace(/\s+/g, ' ').trim());
                 if (cells.length === 0) return;
 
-                const joinedRow = cells.join(' ');
-                if (
-                    (cells[0].includes('อาคาร') && !cells[0].includes('อาคารชุด') && (cells[1]?.includes('ชั้น') || joinedRow.includes('ราคาประเมิน'))) ||
-                    (cells[0].includes('ชั้นที่') && joinedRow.includes('ราคาประเมิน'))
-                ) {
-                    return;
-                }
+                if (usageInfo && rowIdx <= usageInfo.headerEndRow) return;
+                if (isHeaderRow(cells) || isHeaderRow(usageMatrix[rowIdx] || [])) return;
 
-                let tableBld = '';
-                let floor = '';
-                let price = '';
-                let usage = '';
+                let tableBld = '', floor = '', price = '', usage = '';
+                const mRow = usageMatrix[rowIdx] || [];
 
-                if (tableHasBuildingCol) {
-                    if (cells.length >= 4) {
-                        tableBld = cells[0] || lastTableBuilding;
-                        if (cells[0]) lastTableBuilding = cells[0];
-                        floor = cells[1] || '';
-                        price = cells[2] || '';
-                        usage = cells[3] || '';
-                    } else if (cells.length === 3) {
-                        tableBld = lastTableBuilding;
-                        floor = cells[0] || '';
-                        price = cells[1] || '';
-                        usage = cells[2] || '';
-                    } else if (cells.length === 2) {
-                        tableBld = lastTableBuilding;
-                        floor = cells[0] || '';
-                        price = cells[1] || '';
-                        usage = price.includes('ไม่ประเมินราคา') ? 'ไม่ประเมินราคา' : '';
-                    }
+                if (usageInfo && usageInfo.floorCol !== undefined) {
+                    floor = (mRow[usageInfo.floorCol] || '').trim();
+                    price = (mRow[usageInfo.priceCol] || '').trim();
+                    usage = (mRow[usageInfo.usageCol] || '').trim();
+                    tableBld = usageInfo.bldCol >= 0 ? (mRow[usageInfo.bldCol] || '').trim() : '';
+                } else if (tableHasBuildingCol) {
+                    if (cells.length >= 4) { tableBld = cells[0]; floor = cells[1]; price = cells[2]; usage = cells[3]; }
+                    else if (cells.length === 3) { floor = cells[0]; price = cells[1]; usage = cells[2]; }
+                    else if (cells.length === 2) { floor = cells[0]; price = cells[1]; }
                 } else {
-                    tableBld = '';
-                    if (cells.length >= 3) {
-                        floor = cells[0] || '';
-                        price = cells[1] || '';
-                        usage = cells[2] || '';
-                    } else if (cells.length === 2) {
-                        floor = cells[0] || '';
-                        price = cells[1] || '';
-                        usage = price.includes('ไม่ประเมินราคา') ? 'ไม่ประเมินราคา' : '';
-                    } else if (cells.length === 1) {
-                        floor = cells[0] || '';
+                    if (cells.length >= 3) { floor = cells[0]; price = cells[1]; usage = cells[2]; }
+                    else if (cells.length === 2) { floor = cells[0]; price = cells[1]; }
+                    else if (cells.length === 1) { floor = cells[0]; }
+                }
+
+                if (!rowLooksAligned(floor, price, usage)) {
+                    const fixed = classifyByContent(cells) || classifyByContent(mRow);
+                    if (fixed) {
+                        floor = fixed.floor || lastFloor;
+                        price = fixed.price;
+                        usage = fixed.usage;
+                        if (fixed.bld) tableBld = fixed.bld;
                     }
                 }
+
+                if (tableBld) lastTableBuilding = tableBld; else tableBld = lastTableBuilding;
+                if (floor) lastFloor = floor;
 
                 const numPrice = String(price).replace(/,/g, '').trim();
                 const finalPrice = (!isNaN(numPrice) && numPrice !== '') ? Number(numPrice) : price;
 
-                if ((floor || price) && usageInfo && rowIdx > usageInfo.headerEndRow) {
-                    let baseUsage = usage;
-                    if (!baseUsage) baseUsage = (usageMatrix[rowIdx]?.[usageInfo.usageCol] || '').trim();
-                    usage = buildUsageFromHeader(baseUsage, usageInfo.subHeaders);
+                if ((floor || price) && usageInfo) {
+                    usage = buildUsageFromHeader(usage, usageInfo.subHeaders);
                 }
 
                 if (floor || price) {
@@ -819,7 +1143,7 @@
                         regNo: meta.regNo,
                         district: meta.district,
                         province: meta.province,
-                        tableBuilding: tableBld,
+                        tableBuilding: tableHasBuildingCol || tableBld ? tableBld : '',
                         floor: floor,
                         price: finalPrice,
                         usage: usage,
@@ -842,7 +1166,7 @@
                 textContent.items.forEach(item => {
                     const y = Math.round(item.transform[5] / 5) * 5;
                     if (!linesMap[y]) linesMap[y] = [];
-                    linesMap[y].push({ x: item.transform[4], str: item.str });
+                    linesMap[y].push({ x: item.transform[4], str: normalizeThaiText(item.str) });
                 });
 
                 const sortedY = Object.keys(linesMap).sort((a, b) => b - a);
@@ -900,18 +1224,18 @@
             document.getElementById('statRows').textContent = extractedData.length;
 
             tbody.innerHTML = extractedData.map((row, index) => `
-                <tr class="hover:bg-indigo-50/40 transition-colors">
-                    <td class="px-3 py-2.5 border-r border-slate-100 text-center text-slate-500 font-semibold tabular-nums">${row.seqNo ?? (index + 1)}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100 text-center font-semibold text-amber-800 bg-amber-50/40 tabular-nums">${row.announceOrder || ''}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100 font-medium text-slate-900">${row.condoName}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100 font-semibold text-indigo-700 bg-indigo-50/30 tabular-nums">${row.regNo || '<span class="text-slate-300">-</span>'}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100">${row.district}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100">${row.province}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100 text-center">${row.tableBuilding}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100 text-center tabular-nums">${row.floor}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100 text-right font-mono tabular-nums">${typeof row.price === 'number' ? row.price.toLocaleString() : row.price}</td>
-                    <td class="px-3 py-2.5 border-r border-slate-100">${row.usage}</td>
-                    <td class="px-3 py-2.5 tabular-nums">${row.unitNo || ''}</td>
+                <tr>
+                    <td class="text-center muted tabular-nums">${row.seqNo ?? (index + 1)}</td>
+                    <td class="text-center tabular-nums cell-gold">${row.announceOrder || ''}</td>
+                    <td class="cell-strong">${row.condoName}</td>
+                    <td class="tabular-nums">${row.regNo || '<span class="muted">-</span>'}</td>
+                    <td>${row.district}</td>
+                    <td>${row.province}</td>
+                    <td class="text-center">${row.tableBuilding}</td>
+                    <td class="text-center tabular-nums">${row.floor}</td>
+                    <td class="text-right tabular-nums">${typeof row.price === 'number' ? row.price.toLocaleString() : row.price}</td>
+                    <td>${row.usage}</td>
+                    <td class="tabular-nums">${row.unitNo || ''}</td>
                 </tr>
             `).join('');
         }
@@ -959,7 +1283,6 @@
             XLSX.writeFile(wb, `บัญชีราคาประเมินห้องชุด_${new Date().toISOString().slice(0,10)}.xlsx`);
         }
 
-        // โอนข้อมูลที่แปลงได้จากแท็บ 1 ไปเป็น "ไฟล์ที่ 2 (บัญชีราคาประเมิน)" ในแท็บ 2 โดยตรง
         function sendExtractedToMerge() {
             if (extractedData.length === 0) return;
             const wsData = getFormattedExtractedRows();
@@ -978,7 +1301,7 @@
         const isNumLike = s => /^[\d,.]+$|^-$/.test(String(s ?? '').trim());
 
         function baseName(s) {
-            s = String(s ?? '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[a-z]+/g, '');
+            s = normalizeThaiText(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[a-z]+/g, '');
             s = s.replace(/อาคาร(?!ชุด).*$/, '').replace(/คอนโดมิเนียม|อาคารชุด|คอนโด/g, '');
             s = s.replace(/ไซด์/g, 'ไซต์').replace(/เซนทรัล/g, 'เซ็นทรัล').replace(/เด้นท์/g, 'เดนท์').replace(/เด้นซ์/g, 'เดนซ์');
             s = s.replace(/[ทตดซร]์|์/g, '').replace(/[\s.\-,\/_่-๋]/g, '');
@@ -986,7 +1309,7 @@
         }
         function bldTokens(s) {
             const out = new Set();
-            String(s ?? '').replace(/อาคารที่|อาคาร/g, '').replace(/[()]/g, '').split(/[,\/&]|และ/).forEach(t => {
+            normalizeThaiText(s).replace(/อาคารที่|อาคาร/g, '').replace(/[()]/g, '').split(/[,\/&]|และ/).forEach(t => {
                 t = t.trim().toUpperCase();
                 if (!t || t === '-' || t === 'NAN') return;
                 const r = t.match(/^(\d+)\s*-\s*(\d+)$/);
@@ -996,11 +1319,11 @@
             return out;
         }
         function nameBld(n) {
-            const r = String(n ?? '').match(/อาคาร(?!ชุด)(.*)$/);
+            const r = normalizeThaiText(n).match(/อาคาร(?!ชุด)(.*)$/);
             return r ? bldTokens(r[1]) : new Set();
         }
         function floorTokens(s) {
-            s = String(s ?? '').replace(/ชั้นที่|ชั้น/g, '').replace(/เอ/g, 'A').replace(/ใต้ดิน|ใต้ถุน/g, 'B');
+            s = normalizeThaiText(s).replace(/ชั้นที่|ชั้น/g, '').replace(/เอ/g, 'A').replace(/ใต้ดิน|ใต้ถุน/g, 'B');
             const out = new Set();
             s.split(/[,\/]|\s+และ\s+|\s+/).forEach(t => {
                 t = t.trim().toUpperCase();
@@ -1012,7 +1335,7 @@
             return out;
         }
         function useClass(s) {
-            s = String(s ?? '');
+            s = normalizeThaiText(s);
             if (s.includes('ส่วนกลาง')) return 'common';
             if (s.includes('จอดรถ')) return 'park';
             if (s.includes('พาณิชย') || s.includes('ประกอบการค้า')) return 'com';
@@ -1128,24 +1451,22 @@
             const badge = document.getElementById('badge_' + type);
             if (badge) {
                 badge.textContent = labelName;
-                badge.className = 'text-xs font-semibold text-slate-700 bg-white px-2.5 py-0.5 rounded-full ring-1 ring-slate-200 truncate max-w-[190px]';
+                badge.className = 'badge-file is-set';
             }
-            const clearBtn = document.getElementById('clear_' + type);
-            if (clearBtn) clearBtn.classList.remove('hidden');
 
             const cfg = document.getElementById('cfg_' + type);
             cfg.innerHTML = `
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">เลือก Sheet:</label>
-                    <select id="sheet_${type}" onchange="updateColumns('${type}')" class="w-full rounded-xl border border-slate-300 p-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <label class="field-label">เลือก Sheet:</label>
+                    <select id="sheet_${type}" onchange="updateColumns('${type}')" class="field">
                         ${wb.SheetNames.map(n => `<option>${esc(n)}</option>`).join('')}
                     </select>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     ${FIELDS[type].map(([id,label]) => `
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">${label}:</label>
-                            <select id="${id}" class="w-full rounded-xl border border-slate-300 p-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                            <label class="field-label">${label}:</label>
+                            <select id="${id}" class="field"></select>
                         </div>
                     `).join('')}
                 </div>`;
@@ -1160,7 +1481,13 @@
 
         function updateColumns(type) {
             const ws = state[type].wb.Sheets[document.getElementById('sheet_' + type).value];
-            const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            const rawData = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            const data = rawData.map(row =>
+                Object.fromEntries(Object.entries(row).map(([k, v]) => [
+                    normalizeThaiText(k),
+                    typeof v === 'string' ? normalizeThaiText(v) : v
+                ]))
+            );
             state[type].data = data;
             const headers = data.length ? Object.keys(data[0]) : [];
             state[type].headers = headers;
@@ -1187,8 +1514,8 @@
             document.getElementById('colPicker').classList.toggle('hidden', !(state.main.wb || state.price.wb));
             ['main', 'price'].forEach(type => {
                 document.getElementById(type === 'main' ? 'pickMain' : 'pickPrice').innerHTML = state[type].headers.map((h, i) =>
-                    `<label class="inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-slate-700 hover:text-slate-900">
-                        <input type="checkbox" ${state.sel[type].has(h) ? 'checked' : ''} onchange="toggleCol('${type}',${i},this.checked)" class="rounded">
+                    `<label class="pick-item">
+                        <input type="checkbox" ${state.sel[type].has(h) ? 'checked' : ''} onchange="toggleCol('${type}',${i},this.checked)" class="chk">
                         ${esc(type === 'price' ? pName(h) : h)}
                     </label>`
                 ).join('');
@@ -1260,8 +1587,8 @@
 
             const nameMiss = out.filter(o => o.status.startsWith('ไม่พบชื่อ')).length;
             document.getElementById('mergeStats').innerHTML =
-                `ทั้งหมด <b>${state.merged.length}</b> แถว: จับคู่ได้ <b class="text-emerald-600">${matched}</b>, ` +
-                `ไม่พบชื่อคอนโด <b class="text-amber-600">${nameMiss}</b>, พบชื่อแต่ชั้น/อาคารไม่ตรง <b class="text-amber-600">${state.merged.length - matched - nameMiss}</b>`;
+                `ทั้งหมด <b>${state.merged.length}</b> แถว: จับคู่ได้ <b class="text-ok">${matched}</b>, ` +
+                `ไม่พบชื่อคอนโด <b class="text-warn">${nameMiss}</b>, พบชื่อแต่ชั้น/อาคารไม่ตรง <b class="text-warn">${state.merged.length - matched - nameMiss}</b>`;
             renderPreviewMerge();
             document.getElementById('btnDownload').disabled = !state.merged.length;
         }
@@ -1280,9 +1607,9 @@
             const { all, nMain } = currentHeaders();
             state.finalHeaders = all;
             document.getElementById('previewHead').innerHTML =
-                '<tr>' + all.map((h, i) => `<th class="px-3 py-3 border-r border-slate-800 whitespace-nowrap ${i >= nMain ? 'bg-emerald-950 text-emerald-200' : ''}">${esc(h)}</th>`).join('') + '</tr>';
+                '<tr>' + all.map((h, i) => `<th class="whitespace-nowrap ${i >= nMain ? 'th-accent' : ''}">${esc(h)}</th>`).join('') + '</tr>';
             document.getElementById('previewBodyMerge').innerHTML = state.merged.slice(0, 100).map(r =>
-                '<tr class="hover:bg-slate-50 transition-colors">' + all.map((h, i) => `<td class="px-3 py-2 border-r border-slate-100 whitespace-nowrap ${i >= nMain ? 'bg-emerald-50/30' : ''}">${esc(r[h])}</td>`).join('') + '</tr>'
+                '<tr>' + all.map((h, i) => `<td class="whitespace-nowrap ${i >= nMain ? 'td-accent' : ''}">${esc(r[h])}</td>`).join('') + '</tr>'
             ).join('');
         }
 
@@ -1303,7 +1630,6 @@
 
             const ws = XLSX.utils.json_to_sheet(cleanRows, { header: all });
 
-            // จัดความกว้างคอลัมน์อัตโนมัติให้อ่านง่าย ไม่เบียดหรือล้นเกินไป
             ws['!cols'] = all.map(h => {
                 const sampleMax = cleanRows.slice(0, 200).reduce((mx, row) => {
                     const len = String(row[h] ?? '').length;
@@ -1313,7 +1639,6 @@
                 return { wch: width };
             });
 
-            // ตั้งความสูงแถวหัวตาราง + เปิด AutoFilter + ตรึงแถวหัวตาราง
             ws['!rows'] = [{ hpt: 24 }];
             if (ws['!ref']) {
                 ws['!autofilter'] = { ref: ws['!ref'] };
