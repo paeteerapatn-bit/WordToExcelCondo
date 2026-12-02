@@ -3,177 +3,194 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Condo Valuation Suite — แปลงบัญชีราคาประเมิน & เชื่อมข้อมูล Excel</title>
+    <title>Condo Valuation Suite (Christmas Edition) — แปลงบัญชีราคาประเมิน & เชื่อมข้อมูล Excel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --ink: #111111;
-            --charcoal: #1b1b1b;
-            --gold: #b8935a;
-            --gold-dark: #98763f;
-            --paper: #faf8f4;
-            --line: #e5e0d6;
-            --muted: #7a756b;
-            --ok: #2f7d5b;
-            --warn: #b0701c;
-            --bad: #b4443a;
-        }
-        * { -webkit-font-smoothing: antialiased; }
-        body { font-family: 'Montserrat', 'Sarabun', sans-serif; background: #fff; color: var(--ink); }
-        .tabular-nums { font-variant-numeric: tabular-nums; }
-        .text-ok { color: var(--ok); } .text-warn { color: var(--warn); }
-        .muted { color: var(--muted); }
-
-        /* ---------- Top bar & Nav ---------- */
-        .topbar { background: var(--ink); color: #cfc9bd; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
-        .navbar { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 40; }
-        .brand { font-weight: 700; letter-spacing: .2em; font-size: 13px; text-transform: uppercase; line-height: 1.25; }
-        .brand small { display: block; font-weight: 500; letter-spacing: .28em; font-size: 9.5px; color: var(--gold); }
-        .nav-tab { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; padding: 26px 4px; margin: 0 14px;
-                   border-bottom: 2px solid transparent; color: #55524b; transition: .2s; white-space: nowrap; background: none; }
-        .nav-tab:hover { color: var(--ink); }
-        .nav-tab.is-active { color: var(--ink); border-bottom-color: var(--gold); }
-        .nav-tab .n { color: var(--gold); margin-right: 8px; }
-
-        /* ---------- Hero ---------- */
-        .hero { position: relative; background: var(--ink); color: #fff; overflow: hidden; }
-        .hero::before { content: ''; position: absolute; inset: 0;
-            background: linear-gradient(100deg, rgba(10,10,10,.96) 35%, rgba(10,10,10,.55) 100%),
-                        repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 84px),
-                        repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 84px); }
-        .hero::after { content: ''; position: absolute; right: -80px; bottom: -120px; width: 520px; height: 520px; border: 1px solid rgba(184,147,90,.35); transform: rotate(45deg); }
-        .hero h1 { font-weight: 600; letter-spacing: .01em; line-height: 1.25; }
-        .eyebrow { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
-
-        /* ---------- Buttons ---------- */
-        .btn { display: inline-flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
-               padding: 14px 26px; border: 1px solid var(--ink); transition: .2s; cursor: pointer; line-height: 1; }
-        .btn:disabled { opacity: .35; cursor: not-allowed; }
-        .btn-primary { background: var(--ink); color: #fff; }
-        .btn-primary:hover:not(:disabled) { background: var(--gold); border-color: var(--gold); }
-        .btn-gold { background: var(--gold); border-color: var(--gold); color: #fff; }
-        .btn-gold:hover:not(:disabled) { background: var(--gold-dark); border-color: var(--gold-dark); }
-        .btn-outline { background: transparent; color: var(--ink); }
-        .btn-outline:hover:not(:disabled) { background: var(--ink); color: #fff; }
-        .btn-sm { padding: 11px 18px; font-size: 10.5px; }
-        @keyframes spinOnce { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-        .spin-hover:hover svg { animation: spinOnce .55s ease-in-out; }
-
-        /* ---------- Sections / cards ---------- */
-        .section-title { font-size: 26px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; }
-        .section-title b { font-weight: 700; }
-        .rule { width: 56px; height: 2px; background: var(--gold); margin: 14px 0 16px; }
-        .card { background: #fff; border: 1px solid var(--line); }
-        .card-soft { background: var(--paper); border: 1px solid var(--line); }
-        .step-tag { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; padding: 6px 12px; background: var(--ink); color: #fff; display: inline-block; }
-        .step-tag.gold { background: var(--gold); }
-
-        /* ---------- Upload ---------- */
-        .dropzone { border: 1px dashed #b9b2a3; background: var(--paper); transition: .2s; }
-        .dropzone:hover, .dropzone.is-drag { border-color: var(--gold); background: #f4efe6; }
-        .ext-chip { font-size: 10.5px; letter-spacing: .1em; font-weight: 700; padding: 3px 8px; border: 1px solid var(--ink); text-transform: uppercase; }
-
-        /* ---------- Form ---------- */
-        .field { width: 100%; border: 1px solid #cfc9bc; padding: 9px 10px; font-size: 13px; background: #fff; outline: none; font-family: 'Sarabun', sans-serif; }
-        .field:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184,147,90,.18); }
-        .field-label { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #4a463f; margin-bottom: 5px; }
-        .pick-item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; color: #3c3933; }
-        .chk { accent-color: var(--gold-dark); width: 14px; height: 14px; }
-        .badge-file { font-size: 11px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .badge-file.is-set { color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--gold); }
-        input[type=file]::file-selector-button { margin-right: 14px; padding: 10px 18px; border: 1px solid var(--ink); background: var(--ink); color: #fff;
-            font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; cursor: pointer; transition: .2s; }
-        input[type=file]::file-selector-button:hover { background: var(--gold); border-color: var(--gold); }
-
-        /* ---------- Stats ---------- */
-        .stat { border: 1px solid var(--line); padding: 8px 16px; font-size: 12px; background: #fff; letter-spacing: .04em; }
-        .stat b { color: var(--gold-dark); font-size: 15px; margin-left: 4px; }
-
-        /* ---------- Data tables ---------- */
-        .table-container { max-height: 560px; overflow: auto; }
-        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: 'Sarabun', sans-serif; }
-        .data-table thead th { position: sticky; top: 0; z-index: 10; background: var(--ink); color: #f1ede4; font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
-            font-weight: 600; padding: 14px 12px; text-align: left; border-right: 1px solid #2a2a2a; white-space: nowrap; }
-        .data-table thead th.th-gold { background: #2a2216; color: #e3c48c; }
-        .data-table thead th.th-accent { background: #2a2216; color: #e3c48c; }
-        .data-table td { padding: 10px 12px; border-bottom: 1px solid #efebe2; border-right: 1px solid #f4f0e8; }
-        .data-table tbody tr:hover td { background: #faf6ec; }
-        .data-table .td-accent { background: #fbf8f1; }
-        .cell-strong { font-weight: 600; }
-        .cell-gold { background: #fbf6ea; color: var(--gold-dark); font-weight: 700; }
-        .empty-cell { padding: 72px 24px; text-align: center; color: #a39d90; letter-spacing: .04em; }
-        .text-right { text-align: right; } .text-center { text-align: center; }
-
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #f1eee7; }
-        ::-webkit-scrollbar-thumb { background: #c9c1b0; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
-
-        .footer { background: var(--ink); color: #9d978a; font-size: 12px; }
-        .toast { background: var(--ink); color: #fff; border-left: 3px solid var(--gold); }
-    
         /* ============================================================
-           FRIENDLY UI REFRESH — presentation only
+           CHRISTMAS EDITION — FESTIVE PALETTE & MOTION
            ============================================================ */
         :root {
-            --ink: #18324b;
-            --charcoal: #24445f;
-            --gold: #238b83;
-            --gold-dark: #176e68;
-            --paper: #f4f8fb;
-            --line: #dce6ed;
-            --muted: #687b8b;
-            --ok: #23845f;
-            --warn: #a86b17;
-            --bad: #c04c4c;
+            --ink: #133b2d;         /* Pine Forest Green */
+            --charcoal: #1e523f;    /* Spruce Green */
+            --gold: #c99e44;        /* Champagne Festive Gold */
+            --gold-dark: #a67d28;   /* Deep Gold */
+            --crimson: #b32638;     /* Cranberry Red */
+            --crimson-dark: #8c1928;/* Deep Holly Red */
+            --paper: #fdfbf7;       /* Warm Snow Cream */
+            --line: #e4ddd0;        /* Warm Frost Border */
+            --muted: #67776e;
+            --ok: #1f7a53;
+            --warn: #b86e14;
+            --bad: #b32638;
         }
+        * { -webkit-font-smoothing: antialiased; }
         html { scroll-behavior: smooth; }
         body {
-            background: #f5f8fb;
-            color: #203447;
+            background: #f8f5ef;
+            background-image: radial-gradient(circle at 20% 0%, rgba(201, 158, 68, 0.08) 0%, transparent 45%),
+                              radial-gradient(circle at 80% 10%, rgba(179, 38, 56, 0.06) 0%, transparent 40%);
+            color: #1f332a;
             font-family: 'Sarabun', 'Montserrat', sans-serif;
             line-height: 1.55;
+            overflow-x: hidden;
         }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+        .text-ok { color: var(--ok); }
+        .text-warn { color: var(--warn); }
+        .muted { color: var(--muted); }
+
         button, input, select { font: inherit; }
         button:focus-visible, input:focus-visible, select:focus-visible, label:focus-within {
-            outline: 3px solid rgba(35,139,131,.24);
+            outline: 3px solid rgba(201, 158, 68, 0.35);
             outline-offset: 2px;
         }
+
+        /* ---------- Snowfall Canvas ---------- */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+            transition: opacity 0.4s ease;
+        }
+        #snowCanvas.is-hidden { opacity: 0; }
+
+        /* ---------- Top bar & Twinkling String Lights ---------- */
         .topbar {
-            background: #17324a;
-            color: #d7e5ee;
+            background: linear-gradient(90deg, #0e2d22 0%, #164232 50%, #0e2d22 100%);
+            color: #f3ead8;
             font-size: 12px;
-            letter-spacing: .015em;
-            text-transform: none;
+            letter-spacing: .02em;
+            position: relative;
+            z-index: 45;
+            border-bottom: 1px solid rgba(201, 158, 68, 0.3);
         }
+        .snow-toggle-btn {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(201, 158, 68, 0.45);
+            color: #f7e6bd;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .snow-toggle-btn:hover {
+            background: rgba(201, 158, 68, 0.28);
+            transform: translateY(-1px);
+        }
+
         .navbar {
-            box-shadow: 0 2px 12px rgba(26,54,76,.045);
-            border-bottom-color: #e5edf2;
+            background: rgba(255, 253, 249, 0.94);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(19, 59, 45, 0.07);
+            border-bottom: 1px solid #e6dfd1;
+            position: sticky;
+            top: 0;
+            z-index: 40;
         }
+
+        /* String Lights under Navbar */
+        .light-rope {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -14px;
+            height: 16px;
+            display: flex;
+            justify-content: space-around;
+            pointer-events: none;
+            overflow: hidden;
+            padding: 0 10px;
+        }
+        .light-bulb {
+            width: 8px;
+            height: 12px;
+            border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+            position: relative;
+            animation: twinkle 2.4s infinite ease-in-out;
+        }
+        .light-bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 2px;
+            width: 4px;
+            height: 3px;
+            background: #2b3a32;
+            border-radius: 1px;
+        }
+        .light-bulb:nth-child(4n+1) { background: #e63946; box-shadow: 0 2px 10px #e63946; animation-delay: 0s; }
+        .light-bulb:nth-child(4n+2) { background: #f4c44e; box-shadow: 0 2px 10px #f4c44e; animation-delay: 0.6s; }
+        .light-bulb:nth-child(4n+3) { background: #2a9d6f; box-shadow: 0 2px 10px #2a9d6f; animation-delay: 1.2s; }
+        .light-bulb:nth-child(4n+4) { background: #fff4d6; box-shadow: 0 2px 10px #fff4d6; animation-delay: 1.8s; }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.85); }
+        }
+
         .brand {
-            color: #1c3c55;
-            letter-spacing: .035em;
-            font-size: 14px;
+            color: var(--ink);
+            font-weight: 700;
+            letter-spacing: .04em;
+            font-size: 14.5px;
+            text-transform: uppercase;
+            line-height: 1.25;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
+            color: #fff;
+            font-size: 17px;
+            box-shadow: 0 3px 10px rgba(179, 38, 56, 0.28);
+            animation: gentleSway 3.5s ease-in-out infinite;
+        }
+        @keyframes gentleSway {
+            0%, 100% { transform: rotate(-4deg); }
+            50% { transform: rotate(4deg); }
         }
         .brand small {
-            color: #238b83;
-            letter-spacing: .08em;
+            display: block;
+            font-weight: 600;
+            color: var(--crimson);
+            letter-spacing: .09em;
             font-size: 10px;
         }
+
         .nav-tab {
             font-family: 'Sarabun', sans-serif;
             font-size: 14px;
+            font-weight: 600;
             letter-spacing: 0;
             text-transform: none;
-            padding: 18px 10px;
-            margin: 0 8px;
-            border-bottom-width: 3px;
-            color: #64798a;
+            padding: 18px 12px;
+            margin: 0 6px;
+            border-bottom: 3px solid transparent;
+            color: #5b6d63;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            background: none;
+            cursor: pointer;
         }
+        .nav-tab:hover { color: var(--crimson); }
         .nav-tab .n {
             display: inline-grid;
             place-items: center;
@@ -181,197 +198,420 @@
             height: 25px;
             margin-right: 7px;
             border-radius: 50%;
-            background: #edf3f6;
-            color: #537084;
+            background: #efeae0;
+            color: #4f6358;
             font-size: 11px;
-            letter-spacing: 0;
+            transition: all 0.25s ease;
         }
-        .nav-tab.is-active { color: #176e68; border-bottom-color: #238b83; }
-        .nav-tab.is-active .n { background: #e0f3f0; color: #176e68; }
+        .nav-tab.is-active {
+            color: var(--crimson);
+            border-bottom-color: var(--crimson);
+        }
+        .nav-tab.is-active .n {
+            background: var(--crimson);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(179, 38, 56, 0.35);
+        }
+
+        /* ---------- Festive Hero ---------- */
         .hero {
-            background: linear-gradient(120deg, #173650 0%, #24536b 58%, #267d7b 100%);
+            position: relative;
+            background: linear-gradient(125deg, #0d2e22 0%, #174937 52%, #7d1b29 100%);
+            color: #fff;
+            overflow: hidden;
         }
         .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
             background:
-                radial-gradient(circle at 85% 15%, rgba(255,255,255,.11), transparent 28%),
-                repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 90px);
+                radial-gradient(circle at 82% 20%, rgba(255, 224, 145, 0.18), transparent 34%),
+                radial-gradient(circle at 15% 85%, rgba(179, 38, 56, 0.25), transparent 40%),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 88px);
         }
-        .hero::after {
-            border-color: rgba(190,239,229,.22);
-            border-radius: 28px;
+        /* Decorative Floating Ornaments in Hero */
+        .hero-ornaments {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
         }
-        .hero h1 { letter-spacing: 0; font-weight: 700; }
+        .ornament {
+            position: absolute;
+            opacity: 0.16;
+            font-size: 42px;
+            animation: floatOrnament 7s ease-in-out infinite;
+        }
+        .ornament.o1 { right: 8%; top: 14%; font-size: 56px; animation-delay: 0s; }
+        .ornament.o2 { right: 20%; bottom: 16%; font-size: 38px; animation-delay: 1.8s; }
+        .ornament.o3 { right: 4%; bottom: 22%; font-size: 48px; animation-delay: 3.2s; }
+        .ornament.o4 { left: 48%; top: 10%; font-size: 28px; animation-delay: 2.4s; }
+
+        @keyframes floatOrnament {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(8deg); }
+        }
+
+        .hero h1 {
+            letter-spacing: 0;
+            font-weight: 700;
+            line-height: 1.25;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+        }
         .eyebrow {
             font-family: 'Montserrat', sans-serif;
-            font-size: 10px;
+            font-size: 11px;
             letter-spacing: .16em;
+            text-transform: uppercase;
+            color: #f4cf76;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(244, 207, 118, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
         }
-        .rule { background: #56c1b2; border-radius: 10px; height: 3px; }
+        .rule {
+            width: 64px;
+            background: linear-gradient(90deg, var(--crimson), var(--gold));
+            border-radius: 10px;
+            height: 3.5px;
+            margin: 14px 0 16px;
+        }
+
+        /* ---------- Festive Buttons with Shimmer ---------- */
         .btn {
+            position: relative;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
             font-family: 'Sarabun', sans-serif;
             font-size: 14px;
             font-weight: 600;
             letter-spacing: 0;
             text-transform: none;
-            border-radius: 10px;
+            border-radius: 11px;
             padding: 12px 20px;
             min-height: 44px;
-            box-shadow: 0 2px 5px rgba(24,50,75,.06);
+            border: 1px solid transparent;
+            cursor: pointer;
+            line-height: 1;
+            box-shadow: 0 3px 10px rgba(19, 59, 45, 0.09);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
         }
-        .btn-primary { background: #1e7775; border-color: #1e7775; }
-        .btn-primary:hover:not(:disabled) { background: #155f60; border-color: #155f60; }
-        .btn-gold { background: #238b83; border-color: #238b83; }
-        .btn-gold:hover:not(:disabled) { background: #176e68; border-color: #176e68; }
-        .btn-outline { border-color: #cbd9e2; color: #35536a; background: #fff; }
-        .btn-outline:hover:not(:disabled) { background: #edf5f7; color: #173650; border-color: #a9c2ce; }
-        .btn:disabled { opacity: .45; box-shadow: none; }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(19, 59, 45, 0.16);
+        }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 80%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.55s ease;
+        }
+        .btn:hover:not(:disabled)::after { left: 140%; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #164a38, #1f634b);
+            border-color: #164a38;
+            color: #fff;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #10382a, #18513d);
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, #b32638, #8f1b2a);
+            border-color: #b32638;
+            color: #fff;
+        }
+        .btn-gold:hover:not(:disabled) {
+            background: linear-gradient(135deg, #991e2e, #781421);
+        }
+        .btn-outline {
+            border-color: #d4cbb9;
+            color: var(--ink);
+            background: #fff;
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: #fdf6e9;
+            color: var(--crimson);
+            border-color: var(--gold);
+        }
+        .btn-sm { padding: 10px 16px; font-size: 13px; min-height: 38px; }
+        .btn:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; }
+        @keyframes spinOnce { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+        .spin-hover:hover:not(:disabled) svg { animation: spinOnce .55s ease-in-out; }
+
+        /* ---------- Sections / Cards ---------- */
         .section-title {
-            color: #1c3b53;
+            color: var(--ink);
             font-size: clamp(22px, 2.3vw, 29px);
             letter-spacing: 0;
             font-weight: 700;
+            line-height: 1.3;
         }
+        .section-title b { color: var(--crimson); }
         .step-tag {
             font-family: 'Sarabun', sans-serif;
             font-size: 12px;
-            letter-spacing: 0;
-            text-transform: none;
-            border-radius: 7px;
-            padding: 6px 12px;
-            background: #234a63;
+            font-weight: 700;
+            letter-spacing: .04em;
+            border-radius: 8px;
+            padding: 6px 13px;
+            background: var(--ink);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
-        .step-tag.gold { background: #238b83; }
+        .step-tag.gold {
+            background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
+        }
+
         .card, .card-soft {
-            border-radius: 14px;
-            border-color: #dce6ed;
-            box-shadow: 0 4px 16px rgba(27,62,86,.045);
+            border-radius: 16px;
+            border: 1px solid #e5ddd0;
+            box-shadow: 0 6px 22px rgba(19, 59, 45, 0.05);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
         }
-        .card-soft { background: #f7fafc; }
+        .card { background: #fff; position: relative; }
+        .card-soft { background: #fbf8f2; }
+
+        /* Subtle Candy-cane top accent on main cards */
+        .card-festive-top {
+            border-top: 4px solid transparent;
+            background-image: linear-gradient(#fff, #fff),
+                              repeating-linear-gradient(45deg, #b32638 0, #b32638 12px, #ffffff 12px, #ffffff 24px, #164a38 24px, #164a38 36px, #ffffff 36px, #ffffff 48px);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+
+        /* ---------- Dropzone ---------- */
         .dropzone {
-            border: 2px dashed #b8ccd7;
-            border-radius: 13px;
-            background: #f7fbfc;
-            min-height: 190px;
+            border: 2px dashed #c7b89c;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #fcfaf5 0%, #f6f1e6 100%);
+            min-height: 195px;
+            transition: all 0.25s ease;
         }
         .dropzone:hover, .dropzone.is-drag {
-            border-color: #238b83;
-            background: #edf8f6;
+            border-color: var(--crimson);
+            background: #fdf3f4;
+            transform: scale(1.005);
+            box-shadow: inset 0 0 0 3px rgba(179, 38, 56, 0.08);
+        }
+        .dropzone-icon {
+            animation: bounceGift 2.6s infinite ease-in-out;
+        }
+        @keyframes bounceGift {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
         }
         .ext-chip {
-            border-radius: 5px;
-            border-color: #b9d7d3;
-            color: #176e68;
+            border-radius: 6px;
+            border: 1px solid #d5c39c;
+            color: var(--ink);
             background: #fff;
-            letter-spacing: 0;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
         }
+
+        /* ---------- Form ---------- */
         .field {
-            border-color: #cbd9e2;
-            border-radius: 8px;
+            width: 100%;
+            border: 1px solid #d4cbb9;
+            border-radius: 9px;
             padding: 10px 12px;
             min-height: 42px;
-            color: #243f53;
+            color: #1f332a;
             font-size: 14px;
+            background: #fff;
+            outline: none;
+            font-family: 'Sarabun', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
         .field:focus {
-            border-color: #238b83;
-            box-shadow: 0 0 0 3px rgba(35,139,131,.13);
+            border-color: var(--crimson);
+            box-shadow: 0 0 0 3px rgba(179, 38, 56, 0.13);
         }
         .field-label {
+            display: block;
             font-family: 'Sarabun', sans-serif;
             font-size: 13px;
-            letter-spacing: 0;
-            text-transform: none;
-            color: #38556a;
+            font-weight: 700;
+            color: #2c473b;
             margin-bottom: 7px;
         }
-        .pick-item { white-space: normal; font-size: 13px; line-height: 1.5; }
-        .chk { width: 16px; height: 16px; accent-color: #238b83; flex: 0 0 auto; }
+        .pick-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            color: #2b3f35;
+            white-space: normal;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .chk { width: 16px; height: 16px; accent-color: var(--crimson); flex: 0 0 auto; }
+        .badge-file {
+            font-size: 11.5px;
+            color: var(--muted);
+            max-width: 210px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .badge-file.is-set {
+            color: var(--crimson);
+            font-weight: 700;
+            border-bottom: 1.5px solid var(--gold);
+        }
         input[type=file] {
             max-width: 100%;
-            color: #526a7b;
+            color: #4f6358;
             font-family: 'Sarabun', sans-serif;
             font-size: 13px;
         }
         input[type=file]::file-selector-button {
-            border-radius: 7px;
-            letter-spacing: 0;
-            text-transform: none;
-            font-family: 'Sarabun', sans-serif;
-            padding: 9px 14px;
-            background: #234a63;
-            border-color: #234a63;
-        }
-        input[type=file]::file-selector-button:hover { background: #176e68; border-color: #176e68; }
-        .stat {
+            margin-right: 12px;
             border-radius: 8px;
-            background: #f6fafb;
-            border-color: #dce8ed;
             font-family: 'Sarabun', sans-serif;
-            letter-spacing: 0;
-            padding: 7px 12px;
+            font-weight: 600;
+            padding: 9px 15px;
+            background: var(--ink);
+            border: 1px solid var(--ink);
+            color: #fff;
+            cursor: pointer;
+            transition: 0.2s;
         }
-        .stat b { color: #176e68; }
+        input[type=file]::file-selector-button:hover {
+            background: var(--crimson);
+            border-color: var(--crimson);
+        }
+
+        /* ---------- Stats ---------- */
+        .stat {
+            border: 1px solid #e3d7c1;
+            border-radius: 9px;
+            background: #fdf9f1;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 12.5px;
+            padding: 7px 13px;
+        }
+        .stat b { color: var(--crimson); font-size: 15px; margin-left: 5px; }
+
+        /* ---------- Data Tables ---------- */
         .table-container {
             max-height: 560px;
-            border-radius: 0 0 14px 14px;
+            overflow: auto;
+            border-radius: 0 0 16px 16px;
         }
-        .data-table { font-size: 13px; }
-        .data-table thead th {
-            background: #244a63;
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
             font-family: 'Sarabun', sans-serif;
-            font-size: 12px;
-            letter-spacing: 0;
-            text-transform: none;
+        }
+        .data-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #143d2f;
+            color: #faf5eb;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 12.5px;
+            font-weight: 600;
             padding: 13px 12px;
+            text-align: left;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            white-space: nowrap;
         }
         .data-table thead th.th-gold,
-        .data-table thead th.th-accent { background: #176e68; color: #fff; }
+        .data-table thead th.th-accent {
+            background: #8f1d2c;
+            color: #fff5e0;
+        }
         .data-table td {
             padding: 10px 12px;
-            border-bottom-color: #e8eef2;
-            border-right-color: #f0f4f6;
+            border-bottom: 1px solid #ede6da;
+            border-right: 1px solid #f4efe6;
         }
-        .data-table tbody tr:nth-child(even) td { background: #f8fbfc; }
-        .data-table tbody tr:hover td { background: #eaf5f4; }
-        .data-table .td-accent { background: #eff8f6; }
-        .cell-gold { background: #eff8f6; color: #176e68; }
+        .data-table tbody tr:nth-child(even) td { background: #fcfaf6; }
+        .data-table tbody tr:hover td { background: #fdf2f3; }
+        .data-table .td-accent { background: #fdf7f5; }
+        .cell-strong { font-weight: 600; color: var(--ink); }
+        .cell-gold { background: #fbf4e4; color: var(--gold-dark); font-weight: 700; }
         .empty-cell {
             font-family: 'Sarabun', sans-serif;
             font-size: 14px;
             padding: 58px 24px;
-            color: #8194a1;
-            letter-spacing: 0;
+            text-align: center;
+            color: #829188;
         }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        /* ---------- Tab Entrance Animation ---------- */
+        .panel-animate {
+            animation: fadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---------- Footer & Toast ---------- */
         .footer {
-            background: #17324a;
-            color: #c2d1dc;
+            background: linear-gradient(90deg, #0d2b20 0%, #154030 100%);
+            color: #d6dfd8;
             font-size: 13px;
+            border-top: 3px solid var(--gold);
         }
         .toast {
-            background: #173c50;
-            border-left-color: #48b6a8;
-            border-radius: 10px;
+            background: #143d2f;
+            color: #fff;
+            border-left: 4px solid var(--crimson);
+            border-radius: 12px;
             padding: 14px 18px;
-            box-shadow: 0 8px 28px rgba(20,49,69,.2);
+            box-shadow: 0 10px 30px rgba(13, 43, 32, 0.28);
+            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        ::-webkit-scrollbar-thumb { background: #c2d2dc; border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: #78aaa8; }
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f2ede3; }
+        ::-webkit-scrollbar-thumb { background: #c5b89e; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
 
         @media (max-width: 767px) {
             .navbar > div { flex-wrap: wrap; gap: 4px; padding-top: 8px; }
-            .brand { padding-top: 10px !important; padding-bottom: 6px !important; }
+            .brand { padding-top: 8px !important; padding-bottom: 6px !important; }
             .navbar nav { width: 100%; order: 3; justify-content: space-between; }
             .nav-tab { flex: 1; padding: 12px 5px; margin: 0 2px; font-size: 13px; }
-            .hero .relative { padding-top: 42px; padding-bottom: 42px; }
-            .hero h1 { font-size: 29px; }
+            .hero .relative { padding-top: 40px; padding-bottom: 40px; }
+            .hero h1 { font-size: 28px; }
             main { padding-top: 30px !important; }
-            .card { border-radius: 12px; }
+            .card { border-radius: 14px; }
             .card.p-6, .card.p-8 { padding: 16px; }
             .card-soft { padding: 16px; }
             .table-container { max-height: 460px; }
             .btn { padding: 11px 15px; }
         }
         @media (prefers-reduced-motion: reduce) {
+            #snowCanvas { display: none !important; }
             *, *::before, *::after {
                 scroll-behavior: auto !important;
                 animation-duration: .01ms !important;
@@ -379,37 +619,69 @@
                 transition-duration: .01ms !important;
             }
         }
-
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+    <!-- Gentle Falling Snowflakes Layer -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
     <!-- Top utility bar -->
     <div class="topbar">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
-            <span>Condo Valuation Suite</span>
-            <span class="hidden sm:inline">ประมวลผลในเบราว์เซอร์ · ข้อมูลไม่ถูกส่งออก</span>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-4">
+            <span class="flex items-center gap-2">
+                <span>🎄</span>
+                <span>Condo Valuation Suite · <b>Christmas Edition</b></span>
+            </span>
+            <div class="flex items-center gap-4">
+                <span class="hidden md:inline text-[#d8e3dc]">ประมวลผลในเบราว์เซอร์ · ข้อมูลไม่ถูกส่งออก</span>
+                <button id="btnToggleSnow" type="button" onclick="toggleSnow()" class="snow-toggle-btn" title="เปิด/ปิดเอฟเฟกต์หิมะตก">
+                    <span id="snowIcon">❄️</span>
+                    <span id="snowLabel">หิมะ: เปิด</span>
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Navigation -->
     <header class="navbar">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-6">
-            <div class="brand py-4">Condo Valuation<small>Appraisal Data Suite</small></div>
+            <div class="brand py-3.5">
+                <span class="brand-icon" aria-hidden="true">🎅</span>
+                <div>
+                    Condo Valuation
+                    <small>✨ Holiday Appraisal Suite</small>
+                </div>
+            </div>
             <nav class="flex overflow-x-auto">
                 <button id="tabBtn-extract" onclick="switchTab('extract')" class="nav-tab is-active"><span class="n">01</span>แปลงไฟล์ประกาศ</button>
                 <button id="tabBtn-merge" onclick="switchTab('merge')" class="nav-tab"><span class="n">02</span>เชื่อมข้อมูล Excel</button>
             </nav>
         </div>
+        <!-- Twinkling Christmas String Lights -->
+        <div class="light-rope" aria-hidden="true">
+            <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+            <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+            <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+            <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+            <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+            <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
+        </div>
     </header>
 
     <!-- Hero -->
     <section class="hero">
+        <div class="hero-ornaments" aria-hidden="true">
+            <span class="ornament o1">🎄</span>
+            <span class="ornament o2">🎁</span>
+            <span class="ornament o3">❄️</span>
+            <span class="ornament o4">✨</span>
+        </div>
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div class="eyebrow">All-in-One Suite</div>
+            <div class="eyebrow">❄️ Season's Greetings · All-in-One Suite</div>
             <h1 class="text-3xl sm:text-5xl mt-4 max-w-3xl">เครื่องมือจัดการบัญชีราคาประเมินห้องชุด</h1>
             <div class="rule"></div>
-            <p class="text-[#c9c3b6] max-w-2xl text-[15px] leading-relaxed" style="font-family:'Sarabun',sans-serif">
+            <p class="text-[#efe7d6] max-w-2xl text-[15px] leading-relaxed" style="font-family:'Sarabun',sans-serif">
                 แปลงไฟล์ประกาศ (Word / PDF) เป็นตาราง Excel และเชื่อมข้อมูลบัญชีราคาประเมินอัตโนมัติ ครบจบในที่เดียว
             </p>
         </div>
@@ -418,10 +690,10 @@
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-14 flex-1">
 
         <!-- ================= TAB 1 ================= -->
-        <section id="panel-extract" class="space-y-8">
+        <section id="panel-extract" class="space-y-8 panel-animate">
             <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
                 <div>
-                    <span class="step-tag">Step 01</span>
+                    <span class="step-tag">🎁 Step 01</span>
                     <h2 class="section-title mt-4">แปลงบัญชีราคาประเมิน <b>Word / PDF → Excel</b></h2>
                     <div class="rule"></div>
                     <p class="text-sm max-w-3xl muted" style="font-family:'Sarabun',sans-serif">แยกชื่ออาคารชุด (คงชื่อเต็ม), เลขทะเบียน, อำเภอ/เขต, จังหวัด และข้อมูลตารางรายชั้น พร้อมเติมค่าเซลล์ผสานอัตโนมัติ และตรวจคอลัมน์ชั้นที่/ราคา/การใช้ประโยชน์ไม่ให้เลื่อน</p>
@@ -441,14 +713,14 @@
                 </div>
             </div>
 
-            <div class="card p-6 sm:p-8">
+            <div class="card card-festive-top p-6 sm:p-8">
                 <label id="dropZoneExtract" for="fileInput"
                     ondragover="event.preventDefault(); this.classList.add('is-drag');"
                     ondragleave="this.classList.remove('is-drag');"
                     ondrop="event.preventDefault(); this.classList.remove('is-drag'); handleFiles(event.dataTransfer.files);"
                     class="dropzone flex flex-col items-center justify-center w-full h-48 cursor-pointer">
-                    <svg class="w-9 h-9 mb-3" style="color:var(--gold)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                    <p class="text-sm font-semibold tracking-wide" style="font-family:'Sarabun',sans-serif">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
+                    <div class="dropzone-icon mb-2 text-3xl">🎄</div>
+                    <p class="text-sm font-semibold tracking-wide text-[#133b2d]" style="font-family:'Sarabun',sans-serif">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
                     <p class="text-xs mt-2.5 flex items-center gap-2 muted" style="font-family:'Sarabun',sans-serif">รองรับ <span class="ext-chip">.docx</span> (แนะนำ) และ <span class="ext-chip">.pdf</span> เลือกหลายไฟล์พร้อมกันได้</p>
                     <input id="fileInput" type="file" class="hidden" accept=".docx,.pdf" multiple onchange="handleFiles(this.files)" />
                 </label>
@@ -466,7 +738,7 @@
 
             <div class="card">
                 <div class="px-6 py-4 border-b flex flex-wrap justify-between items-center gap-2" style="border-color:var(--line);background:var(--paper)">
-                    <h3 class="text-xs font-bold tracking-[.18em] uppercase">ตัวอย่างข้อมูลที่แยกได้ · Preview</h3>
+                    <h3 class="text-xs font-bold tracking-[.14em] uppercase text-[#133b2d]">❄️ ตัวอย่างข้อมูลที่แยกได้ · Preview</h3>
                     <span class="text-xs muted" style="font-family:'Sarabun',sans-serif">* ชื่ออาคารชุดแสดงตามประกาศเต็ม (ไม่แยกอาคารต่อท้าย)</span>
                 </div>
                 <div class="table-container">
@@ -495,10 +767,10 @@
         </section>
 
         <!-- ================= TAB 2 ================= -->
-        <section id="panel-merge" class="hidden space-y-8">
+        <section id="panel-merge" class="hidden space-y-8 panel-animate">
             <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
                 <div>
-                    <span class="step-tag gold">Step 02</span>
+                    <span class="step-tag gold">🔔 Step 02</span>
                     <h2 class="section-title mt-4">เชื่อมข้อมูล Excel <b>ชื่อคอนโด + ชั้น + อาคาร</b></h2>
                     <div class="rule"></div>
                     <p class="text-sm max-w-3xl muted" style="font-family:'Sarabun',sans-serif">
@@ -511,11 +783,11 @@
                 </button>
             </div>
 
-            <div class="card p-6 sm:p-8">
+            <div class="card card-festive-top p-6 sm:p-8">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="card-soft p-6">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="step-tag">ไฟล์ที่ 1 · ตารางหลัก</span>
+                            <span class="step-tag">🌲 ไฟล์ที่ 1 · ตารางหลัก</span>
                             <span id="badge_main" class="badge-file">ยังไม่ได้เลือกไฟล์</span>
                         </div>
                         <input type="file" id="fileMain" accept=".xlsx,.xls,.csv" onchange="loadWorkbook(this,'main')" class="mt-5 block w-full text-sm cursor-pointer"/>
@@ -524,7 +796,7 @@
 
                     <div class="card-soft p-6">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="step-tag gold">ไฟล์ที่ 2 · บัญชีราคาประเมิน</span>
+                            <span class="step-tag gold">🎁 ไฟล์ที่ 2 · บัญชีราคาประเมิน</span>
                             <span id="badge_price" class="badge-file">ยังไม่ได้เลือกไฟล์</span>
                         </div>
                         <input type="file" id="filePrice" accept=".xlsx,.xls,.csv" onchange="loadWorkbook(this,'price')" class="mt-5 block w-full text-sm cursor-pointer"/>
@@ -543,13 +815,13 @@
                 </div>
 
                 <div id="colPicker" class="hidden mt-8 pt-6 border-t" style="border-color:var(--line)">
-                    <h3 class="text-xs font-bold tracking-[.18em] uppercase mb-4">เลือกคอลัมน์ในผลลัพธ์ <span class="font-normal normal-case tracking-normal muted" style="font-family:'Sarabun',sans-serif">(ติ๊กเพิ่ม/เอาออกได้ทันที ไม่ต้องประมวลผลใหม่)</span></h3>
+                    <h3 class="text-xs font-bold tracking-[.14em] uppercase mb-4 text-[#133b2d]">เลือกคอลัมน์ในผลลัพธ์ <span class="font-normal normal-case tracking-normal muted" style="font-family:'Sarabun',sans-serif">(ติ๊กเพิ่ม/เอาออกได้ทันที ไม่ต้องประมวลผลใหม่)</span></h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="card-soft p-5">
-                            <div class="text-xs font-bold tracking-[.14em] uppercase mb-3 flex items-center justify-between">
+                            <div class="text-xs font-bold tracking-[.12em] uppercase mb-3 flex items-center justify-between">
                                 <span>คอลัมน์จากไฟล์ที่ 1</span>
                                 <div class="space-x-2 normal-case tracking-normal font-medium" style="font-family:'Sarabun',sans-serif">
-                                    <button type="button" class="hover:underline" style="color:var(--gold-dark)" onclick="setAll('main',true)">เลือกทั้งหมด</button>
+                                    <button type="button" class="hover:underline" style="color:var(--crimson)" onclick="setAll('main',true)">เลือกทั้งหมด</button>
                                     <span class="muted">|</span>
                                     <button type="button" class="muted hover:underline" onclick="setAll('main',false)">ไม่เลือก</button>
                                 </div>
@@ -557,10 +829,10 @@
                             <div id="pickMain" class="flex flex-wrap gap-x-5 gap-y-2 text-xs max-h-40 overflow-auto" style="font-family:'Sarabun',sans-serif"></div>
                         </div>
                         <div class="card-soft p-5">
-                            <div class="text-xs font-bold tracking-[.14em] uppercase mb-3 flex items-center justify-between">
+                            <div class="text-xs font-bold tracking-[.12em] uppercase mb-3 flex items-center justify-between">
                                 <span>คอลัมน์จากไฟล์ที่ 2 (ต่อท้าย)</span>
                                 <div class="space-x-2 normal-case tracking-normal font-medium" style="font-family:'Sarabun',sans-serif">
-                                    <button type="button" class="hover:underline" style="color:var(--gold-dark)" onclick="setAll('price',true)">เลือกทั้งหมด</button>
+                                    <button type="button" class="hover:underline" style="color:var(--crimson)" onclick="setAll('price',true)">เลือกทั้งหมด</button>
                                     <span class="muted">|</span>
                                     <button type="button" class="muted hover:underline" onclick="setAll('price',false)">ไม่เลือก</button>
                                 </div>
@@ -587,7 +859,7 @@
 
             <div class="card">
                 <div class="px-6 py-4 border-b flex flex-wrap justify-between items-center gap-2" style="border-color:var(--line);background:var(--paper)">
-                    <h3 class="text-xs font-bold tracking-[.18em] uppercase">ตัวอย่างผลลัพธ์ · 100 แถวแรก</h3>
+                    <h3 class="text-xs font-bold tracking-[.14em] uppercase text-[#133b2d]">❄️ ตัวอย่างผลลัพธ์ · 100 แถวแรก</h3>
                     <span class="text-xs muted" style="font-family:'Sarabun',sans-serif">ผลลัพธ์ 1 แถวต่อ 1 แถวของไฟล์หลัก</span>
                 </div>
                 <div class="table-container">
@@ -603,17 +875,88 @@
     </main>
 
     <footer class="footer mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row justify-between gap-3">
-            <span class="brand !text-white !text-[11px]">Condo Valuation<small>Appraisal Data Suite</small></span>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <span class="brand !text-white !text-[12px]">
+                <span>🎄</span>
+                <span>Condo Valuation<small class="!text-[#f4cf76]">Holiday Appraisal Data Suite</small></span>
+            </span>
             <span style="font-family:'Sarabun',sans-serif">ประมวลผลทั้งหมดภายในเบราว์เซอร์ของคุณ (Client-Side) ข้อมูลไม่ถูกอัปโหลดไปยังเซิร์ฟเวอร์ภายนอก</span>
         </div>
     </footer>
 
     <div id="toast" class="toast fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 text-sm font-medium px-5 py-3.5 shadow-xl">
+        <span>✨</span>
         <span id="toastMsg" style="font-family:'Sarabun',sans-serif">ล้างข้อมูลเรียบร้อยแล้ว</span>
     </div>
 
     <script>
+        // =========================================================================
+        // GENTLE CHRISTMAS SNOWFALL ANIMATION
+        // =========================================================================
+        let snowEnabled = true;
+        function toggleSnow() {
+            snowEnabled = !snowEnabled;
+            const canvas = document.getElementById('snowCanvas');
+            const label = document.getElementById('snowLabel');
+            canvas.classList.toggle('is-hidden', !snowEnabled);
+            label.textContent = snowEnabled ? 'หิมะ: เปิด' : 'หิมะ: ปิด';
+        }
+
+        (function initSnowfall() {
+            const canvas = document.getElementById('snowCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            const flakeCount = Math.min(55, Math.floor(width / 24));
+            const flakes = Array.from({ length: flakeCount }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.8 + 1.4,
+                speedY: Math.random() * 0.75 + 0.35,
+                speedX: Math.random() * 0.4 - 0.2,
+                sway: Math.random() * Math.PI * 2,
+                swaySpeed: Math.random() * 0.018 + 0.006,
+                opacity: Math.random() * 0.45 + 0.25,
+                isGold: Math.random() < 0.18
+            }));
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            function renderSnow() {
+                ctx.clearRect(0, 0, width, height);
+                if (snowEnabled) {
+                    for (const f of flakes) {
+                        f.sway += f.swaySpeed;
+                        f.y += f.speedY;
+                        f.x += f.speedX + Math.sin(f.sway) * 0.35;
+
+                        if (f.y > height + 10) {
+                            f.y = -10;
+                            f.x = Math.random() * width;
+                        }
+                        if (f.x > width + 10) f.x = -10;
+                        if (f.x < -10) f.x = width + 10;
+
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        ctx.fillStyle = f.isGold
+                            ? `rgba(225, 182, 82, ${f.opacity})`
+                            : `rgba(255, 255, 255, ${f.opacity + 0.15})`;
+                        ctx.shadowBlur = 4;
+                        ctx.shadowColor = f.isGold ? 'rgba(225,182,82,0.5)' : 'rgba(19,59,45,0.22)';
+                        ctx.fill();
+                    }
+                }
+                requestAnimationFrame(renderSnow);
+            }
+            renderSnow();
+        })();
+
         // =========================================================================
         // TOAST & RESET WORKSPACE HELPERS
         // =========================================================================
@@ -713,46 +1056,23 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         let extractedData = [];
 
-        // แปลงอักขระ Private Use Area (U+F700 - U+F71A) จากฟอนต์ไทยรุ่นเก่า (Mac/UPC/PSL)
-        // ให้กลับเป็นสระและวรรณยุกต์ไทย Unicode มาตรฐานครบทุกตัว
         const THAI_PUA_MAP = {
-            '\uF700': '\u0E10', // ฐ (ไม่มีเชิง)
-            '\uF701': '\u0E34', // ิ (หลบหาง ป/ฝ/ฟ)
-            '\uF702': '\u0E35', // ี
-            '\uF703': '\u0E36', // ึ
-            '\uF704': '\u0E37', // ื
-            '\uF705': '\u0E48', // ่ (ยกสูง/หลบสระบน)
-            '\uF706': '\u0E49', // ้
-            '\uF707': '\u0E4A', // ๊
-            '\uF708': '\u0E4B', // ๋
-            '\uF709': '\u0E4C', // ์ (ยกสูง)
-            '\uF70A': '\u0E48', // ่ (ต่ำ/ไม่มีสระบน)
-            '\uF70B': '\u0E49', // ้
-            '\uF70C': '\u0E4A', // ๊
-            '\uF70D': '\u0E4B', // ๋
-            '\uF70E': '\u0E4C', // ์ (การันต์ต่ำ เช่น เคย์ลาร์)
-            '\uF70F': '\u0E0D', // ญ (ไม่มีเชิง)
-            '\uF710': '\u0E31', // ั (หลบหาง ป/ฝ/ฟ)
-            '\uF711': '\u0E47', // ็
-            '\uF712': '\u0E47', // ็ (หลบหาง)
-            '\uF713': '\u0E48', // ่
-            '\uF714': '\u0E49', // ้
-            '\uF715': '\u0E4A', // ๊
-            '\uF716': '\u0E4B', // ๋
-            '\uF717': '\u0E4C', // ์
-            '\uF718': '\u0E38', // ุ (หลบเชิง ฎ/ฏ)
-            '\uF719': '\u0E39', // ู (หลบเชิง ฎ/ฏ)
-            '\uF71A': '\u0E3A'  // ฺ (พินทุ)
+            '\uF700': '\u0E10', '\uF701': '\u0E34', '\uF702': '\u0E35', '\uF703': '\u0E36',
+            '\uF704': '\u0E37', '\uF705': '\u0E48', '\uF706': '\u0E49', '\uF707': '\u0E4A',
+            '\uF708': '\u0E4B', '\uF709': '\u0E4C', '\uF70A': '\u0E48', '\uF70B': '\u0E49',
+            '\uF70C': '\u0E4A', '\uF70D': '\u0E4B', '\uF70E': '\u0E4C', '\uF70F': '\u0E0D',
+            '\uF710': '\u0E31', '\uF711': '\u0E47', '\uF712': '\u0E47', '\uF713': '\u0E48',
+            '\uF714': '\u0E49', '\uF715': '\u0E4A', '\uF716': '\u0E4B', '\uF717': '\u0E4C',
+            '\uF718': '\u0E38', '\uF719': '\u0E39', '\uF71A': '\u0E3A'
         };
 
         function normalizeThaiText(value) {
             return String(value ?? '')
                 .replace(/[\uF700-\uF71A]/g, ch => THAI_PUA_MAP[ch] || ch)
-                .replace(/\u0E4D\u0E32/g, '\u0E33') // นิคหิต + สระอา -> สระอำ (ำ)
+                .replace(/\u0E4D\u0E32/g, '\u0E33')
                 .normalize('NFC');
         }
 
-        // แยกคอลัมน์ "การใช้ประโยชน์" เดิมเลียนแบบสูตร Excel
         function splitUsageAndUnitNo(rawUsage) {
             const s = String(rawUsage ?? '');
             const idx = s.indexOf('เลขที่');
@@ -808,7 +1128,7 @@
             extractedData.forEach((r, i) => { r.seqNo = i + 1; });
 
             renderTable();
-            statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ประมวลผลเสร็จสิ้น (${files.length} ไฟล์)`;
+            statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600"></span> ประมวลผลเสร็จสิ้น (${files.length} ไฟล์)`;
             const hasData = extractedData.length > 0;
             document.getElementById('btnExport').disabled = !hasData;
             document.getElementById('btnSendToMerge').disabled = !hasData;
@@ -1215,7 +1535,7 @@
         function renderTable() {
             const tbody = document.getElementById('previewBody');
             if (extractedData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="11" class="px-6 py-10 text-center text-rose-500 font-medium">ไม่พบข้อมูลตารางในไฟล์ที่เลือก</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="px-6 py-10 text-center text-rose-600 font-medium">ไม่พบข้อมูลตารางในไฟล์ที่เลือก</td></tr>`;
                 return;
             }
 
@@ -1424,7 +1744,6 @@
             return { out, matched };
         }
 
-        // UI & State for Merger
         const FIELDS = {
             main:  [['mName','1. ชื่อคอนโด','CONDO_NAME'],['mFloor','2. ชั้น','OFLEVEL'],['mBld','3. อาคาร','BUILD_NAME'],['mUse','ประเภทการใช้ (ช่วยเลือกแถว — เลือก "ไม่ใช้" ได้)','USE_CATG']],
             price: [['pName','1. ชื่ออาคารชุด','ชื่ออาคารชุด'],['pFloor','2. ชั้นที่','ชั้นที่'],['pBld','3. อาคาร','อาคาร'],['pPrice','ราคาประเมิน','ราคาประเมิน'],['pUse','การใช้ประโยชน์ (เลือก "ไม่ใช้" ได้)','การใช้ประโยชน์']]
@@ -1591,6 +1910,7 @@
                 `ไม่พบชื่อคอนโด <b class="text-warn">${nameMiss}</b>, พบชื่อแต่ชั้น/อาคารไม่ตรง <b class="text-warn">${state.merged.length - matched - nameMiss}</b>`;
             renderPreviewMerge();
             document.getElementById('btnDownload').disabled = !state.merged.length;
+            showToast(`🎄 เชื่อมข้อมูลสำเร็จ ${matched} จาก ${state.merged.length} แถว`);
         }
 
         function currentHeaders() {
